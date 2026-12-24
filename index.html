@@ -492,6 +492,9 @@ textarea{width:100%;min-height:80px;font:13px monospace;user-select:text;-webkit
 @media(max-width:560px){#meBtn{--av:54px}.meTop{grid-template-columns:auto minmax(0,1fr);gap:12px;padding:16px 0}.meTop:after{display:none}.meAva{--av:104px}#nickIn{font-size:19px;padding:6px}.meBonus{font-size:14px}}
 @media(max-width:365px){.meAva{--av:84px}.meId .btn{display:none}#meBtn{--av:48px}}
 @media(max-height:560px){#meBtn{--av:44px}.avPrev{--av:64px}#modal .avBox,#modal .tBox{gap:8px;padding-block:14px}.avGrid{grid-template-columns:repeat(6,minmax(0,1fr))}.avGrid button{--av:46px}}
+.life strong{min-width:0}#heroLv{font-style:normal;font-weight:600;font-size:.95em;color:#ffdf98;white-space:nowrap;margin-right:auto}
+@media(max-width:560px){#heroLv{font-size:clamp(10px,2.95vw,13px)}}@media(max-height:560px){#heroLv{font-size:10px}}
+@media(max-width:560px){.life div{flex-wrap:wrap;gap:0 4px}.life strong{max-width:calc(100% - 44px)}#foe strong{max-width:100%}.life div>span{flex:1 0 100%;text-align:left}#foe div>span{text-align:right}#foe strong{margin-left:auto}}
 </style>
 </head><body>
 <div id="app">
@@ -517,7 +520,7 @@ textarea{width:100%;min-height:80px;font:13px monospace;user-select:text;-webkit
           <button class="chip" id="autoBtn" aria-label="Авто-босс"><span class="b"><span class="w">Авто-</span>босс</span></button>
         </div>
       </div>
-      <div class="life" id="player"><div><strong>Берсерк</strong><span></span></div><i></i></div>
+      <div class="life" id="player"><div><strong>Берсерк</strong><em id="heroLv" class="num" aria-label="Уровень"></em><span></span></div><i></i></div>
       <div class="life" id="foe" hidden><div><strong></strong><span></span></div><i></i></div>
       <div id="duel" aria-hidden="true"></div>
       <div id="pauseMsg" hidden>ПАУЗА</div>
@@ -1302,7 +1305,7 @@ function vitals(){
     const percent=(100*clamp(cur/max)).toFixed(1)+'%';
     if(hudCache[id]!==percent){el.style.setProperty('--life',percent);hudCache[id]=percent}
   };
-  hp('player',S.me.nick,H.hp,st.hp);
+  hp('player',S.me.nick,H.hp,st.hp);setT('heroLv','('+S.char.lv+')');
   const hidden=E.state==='wait';
   if($('foe').hidden!==hidden)$('foe').hidden=hidden;
   if(!hidden)hp('foe',E.name,E.hp,E.maxHp);
