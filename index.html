@@ -117,7 +117,7 @@ h1{font-size:clamp(21px,2.1vw,31px);font-weight:bold;letter-spacing:.075em;text-
 #king{mix-blend-mode:screen;display:flex;font-size:33px;filter:grayscale(.8);opacity:.85}
 #king.awake{opacity:1;filter:drop-shadow(0 0 6px #f51c16)}
 .track{position:relative;background:#3a3330;box-shadow:0 1px 0 #000;height:3px;flex:1}
-#progFill{position:absolute;inset:0 auto 0 0;background:var(--gold);transition:width .3s}
+#progFill{position:absolute;inset:0 auto 0 0;background:var(--gold)}
 #nodes{position:absolute;inset:0;display:flex;align-items:center;justify-content:space-between}
 #nodes i{width:10px;height:10px;background:#1a1b22;transform:rotate(45deg);border:1px solid #8a7355;box-shadow:0 0 0 2px #0d1016}
 #nodes i.lit{background:var(--gold);border-color:#efc480}
@@ -2177,7 +2177,7 @@ function hud(){
   let p,txt;
   if(E.boss&&E.state==='fight'){p=E.hp/E.maxHp;txt='Босс · '+Math.ceil(E.timeLeft)+' с';}
   else if(S.kill>=10){p=1;txt=S.set.autoBoss||bossCalled?'Готовится босс':'Босс ждёт вызова';}
-  else{p=S.kill/10;txt='Волна '+(S.kill+1)+' из 10';}
+  else{p=S.kill/9;txt='Волна '+(S.kill+1)+' из 10';}
   setT('progTxt',txt);vitals();
   const state=(E.boss&&E.state==='fight')?'boss':String(S.kill);
   if(hudCache.wave!==state){
