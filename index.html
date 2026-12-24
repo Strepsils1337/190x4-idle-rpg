@@ -92,7 +92,7 @@ h1{font-size:clamp(21px,2.1vw,31px);font-weight:bold;letter-spacing:.075em;text-
 .chip{min-height:36px;justify-content:center;gap:5px;border:1px solid #967e59;background:linear-gradient(#222933ed,#090c13ef);font-weight:600;box-shadow:0 2px 5px #0007,inset 0 0 0 2px #0e1015;border-radius:4px;padding:5px 12px;font-size:13px;color:#e6dfd0}
 .chip.on{color:#ffdc95;border-color:#deb77b}
 #pauseBtn{min-width:38px;padding:5px 9px}#pauseBtn svg{width:14px;height:14px}#pauseBtn.on{color:#ffdc95;border-color:#deb77b;box-shadow:0 0 10px #ffa93766,inset 0 0 0 2px #0e1015}
-#lootlog{position:absolute;left:3.5%;bottom:17%;width:54%;display:flex;flex-direction:column;gap:2px;pointer-events:none;z-index:3;font-size:11.5px;line-height:1.25}#lootlog div{color:var(--c,#ddd);text-shadow:0 1px 2px #000,0 0 4px #000,0 0 6px #000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;animation:logIn .25s ease-out,logOut .5s ease-in 6s forwards}@keyframes logIn{from{opacity:0;transform:translateX(-10px)}to{opacity:1;transform:none}}@keyframes logOut{to{opacity:0}}
+@keyframes logIn{from{opacity:0;transform:translateX(-8px)}to{opacity:1;transform:none}}
 #pauseMsg{position:absolute;left:50%;top:48%;transform:translate(-50%,-50%);z-index:4;pointer-events:none;font:700 15px var(--serif);letter-spacing:.25em;color:#ffe8b0;text-shadow:0 2px 6px #000,0 0 12px #000;background:#05080dcc;border:1px solid #967e59;padding:7px 16px;border-radius:4px}#speedBtn svg{width:18px}#speedBtn{min-width:66px}
 #autoBtn:before{content:'';height:8px;width:8px;transform:rotate(45deg);margin-right:4px;background:#515361;border:1px solid #aba9a4}
 #autoBtn.on:before{background:var(--gold);box-shadow:0 0 8px #ffa937;border-color:#ffe8b0}
@@ -415,7 +415,19 @@ textarea{width:100%;min-height:80px;font:13px monospace;user-select:text;-webkit
 #bookBtn{color:#cbbcff;cursor:pointer}
 @media(max-width:440px){.hud{gap:4px}.brand{gap:5px}.hud h1{font-size:12px;letter-spacing:.04em}#crest{font-size:34px}.ledger{gap:4px}.fund{padding:4px 5px;font-size:13px;gap:3px}.fund>i{font-size:20px}#options{width:26px;font-size:23px}}
 @media(max-width:345px){.brand #crest{display:none}.hud h1{font-size:11px}.fund{padding-inline:3px;font-size:12px}}
-.location #effects{position:static;max-width:100%;justify-self:start;margin-top:5px;line-height:1.3}
+.frame{grid-template-columns:clamp(132px,24%,184px) minmax(0,1fr)}.journey{grid-column:1/-1}
+#side{min-width:0;min-height:0;overflow:hidden;display:flex;flex-direction:column;gap:6px;padding:10px 8px 8px 11px;background:linear-gradient(90deg,#0a0e15,#0d121b);border-right:1px solid #887148}
+#side .ico{font-size:22px;flex:none}#side .ski{font-size:18px;margin:0 2px}#side .short{display:none}
+#side #effects{position:static;max-width:none;top:auto;bottom:auto;padding:0 0 6px;font-size:12px;line-height:1.2;background:none;color:#ffdf98;text-shadow:none;border-bottom:1px solid #88714866}
+#side #effects:empty{display:none}#effects div{display:flex;align-items:center;gap:5px;min-height:23px}#effects .full{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#effects b{font-weight:700;color:#fff3d2}
+#lootlog{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:flex-end;gap:5px;overflow:hidden;font-size:12px;line-height:1.22;-webkit-mask:linear-gradient(transparent,#000 26px);mask:linear-gradient(transparent,#000 26px)}
+#lootlog>div{display:flex;align-items:center;gap:6px;flex:none;color:var(--c);animation:logIn .25s ease-out}#lootlog span{min-width:0;overflow-wrap:anywhere}
+#lootlog .li{display:grid;place-items:center;flex:none;width:24px;height:24px;border:1px solid var(--c);border-radius:3px;background:#070910}#lootlog .li .ico{font-size:20px}
+#lootlog .equipped .li{box-shadow:0 0 0 1px #5aa468,0 0 7px #5aa468}#lootlog .it.full{opacity:.6}
+@media(max-width:899px) and (min-height:561px),(orientation:portrait){.folded .frame{grid-template-columns:minmax(0,1fr)}.folded #side{display:none}}
+@media(max-width:560px),(max-height:560px){.frame{grid-template-columns:78px minmax(0,1fr)}#side{padding:7px 3px 5px 8px;gap:4px}#side .full{display:none}#side .short{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#lootlog,#side #effects{font-size:11px}#lootlog{gap:3px}#lootlog>div{gap:4px}#side .ico{font-size:18px}#side .ski{font-size:15px}#lootlog .li{width:20px;height:20px}#lootlog .li .ico{font-size:17px}#effects div{min-height:19px;gap:4px}
+ .battleTop{inset-inline:3%}.location{flex:1}#autoBtn .w{display:none}#autoBtn .b{text-transform:capitalize}#stSub{white-space:nowrap}#stSub:after{display:none}.commands{gap:3px}.commands .chip{padding-inline:6px}}
+@media(max-width:365px){#stName{font-size:13px}.commands .chip{padding-inline:4px}}
 
 </style>
 </head><body>
@@ -431,21 +443,21 @@ textarea{width:100%;min-height:80px;font:13px monospace;user-select:text;-webkit
 </header>
 <section class="arena">
   <div class="frame">
+    <aside id="side" aria-label="Усиления и добыча"><div id="effects"></div><div id="lootlog" aria-live="off"></div></aside>
     <div class="stagebox">
       <canvas id="cv" aria-label="Поле боя"></canvas>
       <div class="battleTop">
-        <div class="location"><span id="stSub"></span><b id="stName">Погост</b><div id="effects"></div></div>
+        <div class="location"><span id="stSub"></span><b id="stName">Погост</b></div>
         <div class="commands">
           <button class="chip" id="pauseBtn" aria-label="Пауза" aria-pressed="false"></button>
           <button class="chip" id="speedBtn" aria-label="Скорость боя">×1</button>
-          <button class="chip" id="autoBtn">Авто-босс</button>
+          <button class="chip" id="autoBtn" aria-label="Авто-босс"><span class="b"><span class="w">Авто-</span>босс</span></button>
         </div>
       </div>
       <div class="life" id="player"><div><strong>Берсерк</strong><span></span></div><i></i></div>
       <div class="life" id="foe" hidden><div><strong></strong><span></span></div><i></i></div>
       <div id="duel" aria-hidden="true"></div>
       <div id="pauseMsg" hidden>ПАУЗА</div>
-      <div id="lootlog" aria-live="off"></div>
     </div>
     <div class="journey"><button id="fold" aria-label="Свернуть поле боя" title="Свернуть поле боя" aria-expanded="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13L12 6L19 13M5 19L12 12L19 19"/></svg></button><button class="chip boss" id="bossBtn" hidden>Вызвать босса</button><span id="progTxt" class="num"></span><div class="track"><i id="progFill"></i><div id="nodes"></div></div><i id="king"></i></div>
   </div>
@@ -662,6 +674,7 @@ function fmt(n){
 const ru=(n,f)=>{const a=Math.abs(n)%100,b=a%10;return a>10&&a<20?f[2]:b>1&&b<5?f[1]:b===1?f[0]:f[2]};
 function fmtT(s){s=Math.max(0,Math.floor(s));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),c=s%60;
   return h?h+' ч '+m+' мин':m?m+' мин '+(c?c+' с':''):c+' с';}
+const fmtC=s=>{s=Math.max(0,Math.ceil(s));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),z=x=>String(x).padStart(2,'0');return h?h+':'+z(m)+':'+z(s%60):m+':'+z(s%60);}; /* 54:04 */
 function areaOf(s){const a=Math.floor((s-1)/10),t=Math.floor(a/AREAS.length);
   return{idx:a,name:AREAS[a%AREAS.length]+(t?' '+ROMAN[Math.min(t,9)]:''),hue:(a*53+196)%360};}
 function etypeOf(s){const a=Math.floor((s-1)/10);return (a+(((s-1)%10)>=5?1:0))%5;}
@@ -736,19 +749,30 @@ function equipBest(){
   recalc();
 }
 const RES={equipped:'надето',bag:'в сумке',full:'сумка полна'};
+/* журнал слева от боя: иконка, полный текст для широкого экрана и короткий для телефона */
 let logGold=null;
-function logAdd(txt,col){
-  const box=document.getElementById('lootlog');if(!box)return;
-  const d=document.createElement('div');d.textContent=txt;d.style.setProperty('--c',col||'#ddd');
-  box.appendChild(d);while(box.children.length>5)box.firstChild.remove();
-  setTimeout(()=>{d.remove();if(logGold&&logGold.el===d)logGold=null;},6500);
+function logAdd(icon,txt,short,col){
+  const box=document.getElementById('lootlog'),d=document.createElement('div');
+  d.innerHTML=icon+'<span class="full"></span><span class="short"></span>';
+  d.children[1].textContent=txt;d.children[2].textContent=short;d.title=txt;
+  d.style.setProperty('--c',col||'#ddd');
+  box.appendChild(d);while(box.children.length>24)box.firstChild.remove();
   return d;
 }
+function logItem(it,res){
+  const r=RAR[it.r],pre=res==='full'?'Не влезло: ':res==='equipped'?'Надето: ':'';
+  logAdd('<i class="li">'+ico(it.slot)+'</i>',pre+(RAR_S[it.r]||r.n)+' '+NOUN[it.slot][0],res==='full'?'полна':(RAR_S[it.r]||r.n),r.c)
+    .classList.add('it',res);
+}
+/* золото за соседние убийства складываем в одну строку, но не дольше 10 секунд */
 function logGoldAdd(g){
   const now=performance.now();
-  if(logGold&&logGold.el.isConnected&&now-logGold.t<3000){logGold.sum+=g;logGold.t=now;logGold.el.textContent='+'+fmt(logGold.sum)+' золота';return;}
-  logGold={el:logAdd('+'+fmt(g)+' золота','#e9be74'),sum:g,t:now};
+  if(logGold&&logGold.el.isConnected&&now-logGold.t<10000){
+    logGold.sum+=g;const t='+'+fmt(logGold.sum);logGold.el.children[1].textContent=t+' золота';logGold.el.children[2].textContent=t;return;
+  }
+  const t='+'+fmt(g);logGold={el:logAdd(ico('gold'),t+' золота',t,'#e9be74'),sum:g,t:now};
 }
+function clearLog(){logGold=null;document.getElementById('lootlog').textContent='';}
 
 /* ============ бой ============ */
 let H={hp:100,dead:0,atkT:0.3,swing:0};
@@ -790,18 +814,18 @@ function killEnemy(){
   addFloat('+'+fmt(g),W*.79,impactY()-10,'#cda553');logGoldAdd(g);
   markDefeat();
   const bk=boss?3*bookAmt(S.stage):Math.random()<BOOK_P?bookAmt(S.stage):0;
-  if(bk){S.books+=bk;logAdd('+'+bk+' '+ru(bk,['книга','книги','книг'])+' знаний','#b9a7ff');}
+  if(bk){S.books+=bk;logAdd(ico('t_skills'),'+'+bk+' '+ru(bk,['книга','книги','книг'])+' знаний','+'+bk,'#b9a7ff');}
   const chance=boss?1:0.18;
   if(Math.random()<chance){
     const it={slot:pick(SLOTS),r:dropRank(S.stage,boss)};
     const res=receive(it);
-    logAdd((res==='bag'?'':res==='full'?'Не влезло: ':'Надето: ')+RAR[it.r].n+' '+itemName(it),RAR[it.r].c);
+    logItem(it,res);
   }
   if(boss){
     S.stats.bosses++;S.stage++;S.kill=0;bossCalled=false;
     if(S.stage>S.maxStage)S.maxStage=S.stage;
     if(S.stage>S.best)S.best=S.stage;
-    logAdd('Босс повержен. Этап '+S.stage,'#ff9a8a');
+    logAdd(ico('king'),'Босс повержен. Этап '+S.stage,'Этап '+S.stage,'#ff9a8a');
   }else if(S.kill<10)S.kill++;
 }
 function defeat(msg){
@@ -1000,12 +1024,13 @@ function gainXp(x,silent){
   const c=S.char;c.xp+=x;let n=0;
   while(c.xp>=xpNeed(c.lv)&&n<500){c.xp-=xpNeed(c.lv);c.lv++;n++;}
   if(n&&!silent)fx.push({k:'lvl',t:0,d:1.1});
-  if(n&&!silent)logAdd('Уровень '+c.lv+': +'+n+' '+ru(n,['очко','очка','очков']),'#7fd0ff');
+  if(n&&!silent)logAdd(ico('level'),'Уровень '+c.lv+': +'+n+' '+ru(n,['очко','очка','очков']),'Ур. '+c.lv,'#7fd0ff');
   return n;
 }
 const freePts=()=>{const c=S.char;let u=0;for(const k in c.pts)u+=c.pts[k];return Math.max(0,c.lv-1-u);};
 const soulGain=()=>S.maxStage>=15?Math.floor(Math.pow(S.maxStage,1.5)/15*Math.pow(1.03,Math.max(0,S.maxStage-100))):0;
 function resetFight(){
+  clearLog();
   st=calc();H.hp=st.hp;H.dead=0;H.atkT=.3;E.state='wait';E.wait=.5;E.boss=false;bossCalled=false;dirty=false;
   for(const k of SKEYS)cd[k]=0;act={};shieldHp=0;queue=[];sumBuffs();
   acc.gold=acc.kills=acc.xp=acc.t=0;floats.length=0;
@@ -1159,8 +1184,12 @@ function vitals(){
   const hidden=E.state==='wait';
   if($('foe').hidden!==hidden)$('foe').hidden=hidden;
   if(!hidden)hp('foe',E.name,E.hp,E.maxHp);
-  setT('effects',[...Object.keys(act).map(k=>SK[k].s+' '+Math.ceil(act[k].t)+' с'),
-    S.buffs.gold>0?'Золото ×2 '+fmtT(S.buffs.gold):'',S.buffs.atk>0?'Атака ×2 '+fmtT(S.buffs.atk):'',S.buffs.xp>0?'Опыт +50% '+fmtT(S.buffs.xp):''].filter(Boolean).join('  ·  '));
+  const list=[];
+  for(const [k,ic,n] of [['gold','elixGold','Золото'],['atk','elixAtk','Атака'],['xp','level','Опыт']])if(S.buffs[k]>0)list.push([k,()=>ico(ic),n,fmtC(S.buffs[k])]);
+  for(const k in act)list.push([k,()=>skIco(k),SK[k].s,Math.ceil(act[k].t)+' с']);
+  const box=$('effects'),key=list.map(x=>x[0]).join();
+  if(hudCache.fxKey!==key){hudCache.fxKey=key;box.innerHTML=list.map(x=>'<div>'+x[1]()+'<span class="full">'+x[2]+'</span><b class="num"></b></div>').join('');}
+  list.forEach((x,i)=>{const b=box.children[i].lastChild;if(b.textContent!==x[3])b.textContent=x[3];});
 }
 function halo(x,y,w,h,color,alpha){
   ctx.save();ctx.translate(x,y);ctx.scale(w,h);ctx.globalAlpha*=alpha;
