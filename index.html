@@ -415,7 +415,11 @@ textarea{width:100%;min-height:80px;font:13px monospace;user-select:text;-webkit
 .cell{position:relative;aspect-ratio:1;min-width:0;padding:0;border:1px solid #3b352c;border-radius:4px;background:radial-gradient(#12161e,#090c12);box-shadow:inset 0 0 0 2px #080b10}
 .cell.full{border:0;background:none;box-shadow:none;cursor:pointer}.cell .icb{width:100%;height:100%;border:2px solid var(--rc)}.cell .icb .ico{font-size:clamp(34px,11vw,48px)}
 .cell em{position:absolute;left:4px;top:4px;font:600 9px/1 var(--body);color:var(--rc);text-shadow:0 1px 2px #000,0 0 4px #000}.cell u{position:absolute;right:4px;top:3px;font-size:10px;line-height:1;text-decoration:none;color:#7fe08a;text-shadow:0 0 3px #000}
-.baghdr{justify-content:flex-start;gap:10px}.baghdr .seg{margin-left:auto}.baghdr>b{white-space:nowrap}@media(max-width:365px){.baghdr{gap:7px}.baghdr h3{font-size:15px}.baghdr .btn{padding-inline:6px}}.baghdr .btn{white-space:nowrap;padding-inline:9px}.baghdr .btn i{display:inline-block;width:1em;text-align:center;font-style:normal}
+.baghdr{justify-content:flex-start;gap:10px}.baghdr>b{white-space:nowrap}
+.dd{position:relative;margin-left:auto}.ddBtn{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:132px;min-height:36px;padding:6px 11px;white-space:nowrap}.ddBtn i{font-style:normal;color:#deb77b}
+.ddList{position:absolute;right:0;top:calc(100% + 4px);z-index:3;width:100%;min-width:142px;display:grid;padding:4px;background:#10151f;border:1px solid #b08a54;border-radius:4px;box-shadow:0 10px 26px #000c}
+.ddList button{min-height:40px;padding:8px 10px;text-align:left;color:var(--fg);background:none;border:0;border-radius:3px;font:inherit;cursor:pointer}.ddList button.on{color:#ffe0a0;background:#76401b66}.ddList button:hover{background:#ffffff14}
+@media(max-width:365px){.baghdr{gap:7px}.baghdr h3{font-size:15px}.ddBtn{min-width:0;padding-inline:8px}}
 .bagcard p{margin-top:9px}
 .itBox{gap:12px}.itHead{display:flex;align-items:center;gap:13px}.itHead .icb{width:72px;height:72px;border:2px solid var(--rc);box-shadow:0 0 16px color-mix(in srgb,var(--rc) 45%,transparent)}.itHead .icb .ico{font-size:58px}.itHead h2{font-size:20px;line-height:1.15}.itHead .rar{color:var(--rc);font-weight:600;margin-top:2px}
 .itStats{display:grid;gap:1px;font-size:14px}.itStats>div{display:grid;grid-template-columns:1.35fr 1fr 1fr;gap:6px;align-items:center;padding:6px 2px;border-bottom:1px solid #ffffff12}.itStats>div>:not(:first-child){text-align:right}.itStats .cap{font-size:11px;color:var(--muted)}.itStats small{display:block;font-size:11px;color:var(--muted)}.itStats .up,.bagcard .up{color:#7fe08a}.itStats .dn,.bagcard .dn{color:#f08a80}
@@ -2192,15 +2196,19 @@ function sellItem(sl,r,all){
   const n=all?S.inv[i].n:1,g=sellPrice({r})*n;bagTake(sl,r,n);S.gold+=g;S.stats.gold+=g;
 }
 /* сумка сеткой: ёмкость кратна 10, поэтому 5 (на широкой панели 10) столбцов всегда дают полные ряды */
+const BAG_SORT=[['rar',-1,'Редкость ↓'],['rar',1,'Редкость ↑'],['type',1,'Тип ↑'],['type',-1,'Тип ↓']];
+let bagMenu=false; /* список рисуем сами: системный закрывался бы при каждом обновлении сумки */
 function paneGear(){
   const cap=bagCap(),total=Math.max(cap,Math.ceil(S.inv.length/5)*5);
   /* внутри одного типа первыми идут редкие, внутри одной редкости - порядок типов */
   const type=S.set.bagBy==='type',dir=S.set.bagDir<0?-1:1,ti=x=>SLOTS.indexOf(x.slot);
   const list=[...S.inv].sort((a,b)=>type?dir*(ti(a)-ti(b))||b.r-a.r:dir*(a.r-b.r)||ti(a)-ti(b));
-  const sortBtn=(k,n)=>{const on=(k==='type')===type;return '<button class="btn'+(on?' on':'')+'" data-a="bagsort:'+k+'" aria-pressed="'+on+'" aria-label="Сортировка: '+n+(on?dir<0?', по убыванию':', по возрастанию':'')+'">'+n+'<i>'+(on?dir<0?'↓':'↑':'')+'</i></button>';};
+  const cur=BAG_SORT.find(x=>x[0]===(type?'type':'rar')&&x[1]===dir);
+  const menu='<div class="dd"><button class="btn ddBtn" data-a="bagmenu" aria-haspopup="menu" aria-expanded="'+bagMenu+'" aria-label="Сортировка: '+cur[2]+'">'+cur[2]+'<i>▾</i></button>'
+    +(bagMenu?'<div class="ddList" role="menu">'+BAG_SORT.map(x=>'<button role="menuitemradio" aria-checked="'+(x===cur)+'" class="'+(x===cur?'on':'')+'" data-a="bagsort:'+x[0]+':'+x[1]+'">'+x[2]+'</button>').join('')+'</div>':'')+'</div>';
   const junk=S.inv.filter(s=>canSell(s)&&S.eq[s.slot]&&s.r<=S.eq[s.slot].r);
   let jg=0,jn=0;for(const s of junk){jg+=sellPrice(s)*s.n;jn+=s.n;}
-  let h='<div class="card bagcard"><div class="hdr baghdr"><h3>Ячейки</h3><b class="num'+(S.inv.length>=cap?' dn':'')+'">'+S.inv.length+' / '+cap+'</b><div class="seg" role="group" aria-label="Сортировка">'+sortBtn('type','Тип')+sortBtn('rar','Редкость')+'</div></div><div class="bag">';
+  let h='<div class="card bagcard"><div class="hdr baghdr"><h3>Ячейки</h3><b class="num'+(S.inv.length>=cap?' dn':'')+'">'+S.inv.length+' / '+cap+'</b>'+menu+'</div><div class="bag">';
   for(let i=0;i<total;i++){
     const s=list[i];
     if(!s){h+='<span class="cell"></span>';continue;}
@@ -2388,7 +2396,7 @@ function renderPanel(force){
   markTabs();
 }
 function setTab(t){
-  tab=t;charView='hero';confirmKey='';
+  tab=t;charView='hero';confirmKey='';bagMenu=false;
   $('app').classList.toggle('open',!!t);
   if(!t){markTabs();$('panel').innerHTML='';$('panel').lastMarkup=null;return;}
   const p=$('panel');p.classList.remove('enter');void p.offsetWidth;renderPanel(true);p.scrollTop=0;p.classList.add('enter');setTimeout(()=>p.classList.remove('enter'),450);}
@@ -2398,7 +2406,8 @@ const unpress=()=>{setTimeout(()=>{pressing=false;},250);};
 document.addEventListener('pointerup',unpress);document.addEventListener('pointercancel',unpress);
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const t=b.dataset.tab;setTab(tab===t&&!(t==='char'&&charView==='stats')?null:t);});
 $('closeTab').addEventListener('click',()=>setTab(null));
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&tab&&$('modal').hidden&&!$('prefs').open)setTab(null);});
+document.addEventListener('click',e=>{if(bagMenu&&!e.target.closest('.dd')){bagMenu=false;renderPanel(true);}},true);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&bagMenu){bagMenu=false;renderPanel(true);return;}if(e.key==='Escape'&&tab&&$('modal').hidden&&!$('prefs').open)setTab(null);});
 $('autobar').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.auto;S.set.autoSk[k]=!S.set.autoSk[k];hud();});
 $('skillbar').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;const k=b.dataset.sk;
@@ -2433,7 +2442,8 @@ $('panel').addEventListener('click',e=>{
     case 'skup':upSk(x,+y);break;
     case 'skwear':wearSk(x,+y);break;
     case 'chest':openChest(+x,+y);break;
-    case 'bagsort':if(S.set.bagBy===x)S.set.bagDir=S.set.bagDir<0?1:-1;else{S.set.bagBy=x;S.set.bagDir=x==='rar'?-1:1;}break;
+    case 'bagmenu':bagMenu=!bagMenu;break;
+    case 'bagsort':S.set.bagBy=x;S.set.bagDir=+y;bagMenu=false;break;
     case 'fslot':forgeSlot=x;break;
     case 'forge':forge(+x,forgeSlot,+y);break;
     case 'elix':buyElixir(x);break;
