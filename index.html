@@ -345,31 +345,15 @@ textarea{width:100%;min-height:80px;font:13px monospace;user-select:text;-webkit
 [data-section=gear]{--section-pos:0% 51%}
 [data-section=souls]{--section-pos:100% 82%}
 .pagehead h2{text-shadow:0 2px 6px black}
-#fold{display:none}
 @media(max-width:899px) and (min-height:561px),(orientation:portrait){
  #panel .pagehead{margin-inline:-9px;padding-block:10px}
- #fold{display:grid;place-items:center;min-height:29px;min-width:29px;color:#e5c588;background:linear-gradient(#2c2d31,#121721);border:1px solid #675334;border-radius:4px;margin-left:-3px}
- #fold svg{width:18px;height:18px}
  .journey{gap:10px;padding-block:3px}
- .folded .arena{grid-template-rows:auto;gap:0}
- .folded .stagebox{height:51px;overflow:hidden}
- .folded .stagebox #cv{visibility:hidden}
- .folded .battleTop{align-items:center;inset:5px 3.5%}
- .folded #stName{font-size:16px}
- .folded #stSub{font-size:9px}
- .folded .stagebox{background:linear-gradient(90deg,#020812c0,#02081260),var(--land) var(--section-pos,0% 10%)/200% 1300%}
- .folded .stagebox:after,.folded .skillbar,.folded .autobar,.folded #lootlog,.folded .life,.folded #duel,.folded #effects{display:none}
- .folded .frame{grid-template-rows:auto auto}
- .folded #fold svg{transform:rotate(180deg)}
- #app:not(.folded) .arena{grid-template-rows:clamp(181px,min(34.6svh,78vw),407px) auto}
  .metrics{padding-block:6px;row-gap:5px}
  .portrait{background-position:center 31%}
 }
 @media(orientation:portrait) and (max-height:700px){
- #app:not(.folded) .arena{grid-template-rows:32.5svh auto}
  .metrics{padding-block:4px;row-gap:3px}
  .journey{padding-block:1px}
- #fold{min-height:25px;min-width:27px}
 }
 @media(orientation:portrait) and (max-width:365px){
  .journey{font-size:11px;gap:8px;padding-inline:5%}
@@ -383,8 +367,6 @@ textarea{width:100%;min-height:80px;font:13px monospace;user-select:text;-webkit
 @media(max-width:899px) and (min-height:561px),(orientation:portrait){
  #bossBtn{font-size:11px;padding:3px 6px;min-height:28px}
  #stName{font-size:clamp(16px,5.25vw,24px);text-wrap:balance}
- .folded .location{display:flex;flex-direction:column;justify-content:center}
- .folded #stName{line-height:1;font-size:14px}
  .commands{flex-shrink:0}
 }
 @media(max-width:365px),(orientation:landscape) and (max-height:560px){
@@ -449,12 +431,26 @@ textarea{width:100%;min-height:80px;font:13px monospace;user-select:text;-webkit
 #lootlog{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:flex-end;gap:5px;overflow:hidden;font-size:12px;line-height:1.22;-webkit-mask:linear-gradient(transparent,#000 26px);mask:linear-gradient(transparent,#000 26px)}
 #lootlog>div{display:flex;align-items:center;gap:6px;flex:none;color:var(--c);animation:logIn .25s ease-out}#lootlog span{min-width:0;overflow-wrap:anywhere}
 #lootlog .li{display:grid;place-items:center;flex:none;width:24px;height:24px;border:1px solid var(--c);border-radius:3px;background:#070910}#lootlog .li .ico{font-size:20px}
-#lootlog .equipped .li{box-shadow:0 0 0 1px #5aa468,0 0 7px #5aa468}#lootlog .it.full{opacity:.6}
-@media(max-width:899px) and (min-height:561px),(orientation:portrait){.folded .frame{grid-template-columns:minmax(0,1fr)}.folded #side{display:none}}
+#lootlog .got-equipped .li{box-shadow:0 0 0 1px #5aa468,0 0 7px #5aa468}#lootlog .got-full{opacity:.6}
 @media(max-width:560px),(max-height:560px){.frame{grid-template-columns:78px minmax(0,1fr)}#side{padding:7px 3px 5px 8px;gap:4px}#side .full{display:none}#side .short{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#lootlog,#side #effects{font-size:11px}#lootlog{gap:3px}#lootlog>div{gap:4px}#side .ico{font-size:18px}#side .ski{font-size:15px}#lootlog .li{width:20px;height:20px}#lootlog .li .ico{font-size:17px}#effects div{min-height:19px;gap:4px}
  .battleTop{inset-inline:3%}.location{flex:1}#autoBtn .w{display:none}#autoBtn .b{text-transform:capitalize}#stSub{white-space:nowrap}#stSub:after{display:none}.commands{gap:3px}.commands .chip{padding-inline:6px}}
 @media(max-width:365px){#stName{font-size:13px}.commands .chip{padding-inline:4px}}
 
+/* одна сцена на экране: бой или вкладка */
+#app{width:min(1760px,97vw);height:98dvh;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto}
+@media(max-width:899px){#app{width:100%;height:100dvh}}
+#app .arena,#app .book{grid-area:2/1}#app.open .arena,#app:not(.open) .book{visibility:hidden}
+#app .arena{grid-template-rows:minmax(0,1fr) auto auto}
+#panel>*{width:100%;max-width:820px;margin-inline:auto}#panel>.pagehead,#panel>.doll{max-width:none}#panel>.metrics,#panel>.upgrades{max-width:none}
+#panel>.pagehead{position:sticky;top:0;z-index:4;width:auto;padding-right:58px;background:#0f141d}#panel[data-section=hero]>.pagehead{margin-inline:0}
+#closeTab{position:absolute;top:12px;right:13px;z-index:6;width:38px;height:38px;display:grid;place-items:center;border:1px solid #c98d58;border-radius:4px;background:linear-gradient(#8c2b2b,#4d1217);color:#ffe6c4;box-shadow:0 2px 7px #000a,inset 0 0 0 2px #2a0c0f;cursor:pointer}#closeTab svg{width:18px;height:18px;fill:none}#closeTab:hover{filter:brightness(1.2)}
+.dollBtn{right:62px!important}#panel>.doll{height:auto;flex:1 1 0}#panel[data-section=doll]>.metrics{flex:none}
+.ds-weapon,.ds-armor,.ds-boots{left:max(9px,calc(50% - 330px))}.ds-helmet,.ds-gloves,.ds-ring{right:max(9px,calc(50% - 330px))}
+@media(min-width:900px) and (min-height:561px){.frame{grid-template-columns:clamp(180px,20%,230px) minmax(0,1fr)}#panel .roster{display:grid;grid-template-columns:1fr 1fr;max-width:none;align-content:start;flex:none}.sk{height:94px}.sk .art,.sk .ski{font-size:50px}.ds{width:96px;font-size:13px}.ds .icb{width:84px;height:84px}.ds .icb .ico{font-size:67px}.ds>b{font-size:14px}}
+@media(max-width:560px){.frame{grid-template-columns:86px minmax(0,1fr)}#closeTab{top:8px;right:9px;width:34px;height:34px}.dollBtn{right:51px!important}.dollTop{width:36%}.dollTop .xpLine{display:none}#stName{font-size:19px}}
+@media(max-width:560px) and (min-height:600px){.ds{width:74px;font-size:11px}.ds .icb{width:64px;height:64px}.ds .icb .ico{font-size:51px}.dollTop{top:11px}.dollBtn{top:9px}}
+@media(max-width:365px){#stName{font-size:13px}.dollBtn{font-size:11px;padding-inline:7px}}
+@media(max-height:560px) and (orientation:landscape){#closeTab{top:6px;right:8px;width:30px;height:30px}.dollBtn{right:46px!important}#panel .roster{display:grid;grid-template-columns:1fr 1fr;max-width:none}}
 </style>
 </head><body>
 <div id="app">
@@ -485,12 +481,12 @@ textarea{width:100%;min-height:80px;font:13px monospace;user-select:text;-webkit
       <div id="duel" aria-hidden="true"></div>
       <div id="pauseMsg" hidden>ПАУЗА</div>
     </div>
-    <div class="journey"><button id="fold" aria-label="Свернуть поле боя" title="Свернуть поле боя" aria-expanded="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13L12 6L19 13M5 19L12 12L19 19"/></svg></button><button class="chip boss" id="bossBtn" hidden>Вызвать босса</button><span id="progTxt" class="num"></span><div class="track"><i id="progFill"></i><div id="nodes"></div></div><i id="king"></i></div>
+    <div class="journey"><button class="chip boss" id="bossBtn" hidden>Вызвать босса</button><span id="progTxt" class="num"></span><div class="track"><i id="progFill"></i><div id="nodes"></div></div><i id="king"></i></div>
   </div>
   <div class="autobar" id="autobar"></div>
   <div class="skillbar" id="skillbar"></div>
 </section>
-<section class="book"><main id="panel" tabindex="0"></main></section>
+<section class="book"><button id="closeTab" aria-label="Закрыть и вернуться к бою" title="Вернуться к бою"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5L19 19M19 5L5 19" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button><main id="panel" tabindex="0"></main></section>
 <nav id="tabs" aria-label="Разделы игры"></nav>
 </div>
 <dialog id="prefs" aria-labelledby="prefsTitle">
@@ -792,7 +788,7 @@ function logAdd(icon,txt,short,col){
 function logItem(it,res){
   const r=RAR[it.r],pre=res==='full'?'Не влезло: ':res==='equipped'?'Надето: ':'';
   logAdd('<i class="li">'+ico(it.slot)+'</i>',pre+(RAR_S[it.r]||r.n)+' '+NOUN[it.slot][0],res==='full'?'полна':(RAR_S[it.r]||r.n),r.c)
-    .classList.add('it',res);
+    .classList.add('it','got-'+res);
 }
 /* золото за соседние убийства складываем в одну строку, но не дольше 10 секунд */
 function logGoldAdd(g){
@@ -1187,12 +1183,12 @@ const reduce=matchMedia('(prefers-reduced-motion: reduce)');
 let lastDraw=0,ambience=0,realm=-1;
 const clamp=x=>Math.min(1,Math.max(0,x));
 const smooth=x=>clamp(x)**2*(3-2*clamp(x));
-const unit=()=>Math.min(Hh/217,W/300);
+const unit=()=>Math.min(Hh/217,W/(Hh>W*1.25?236:300),2.6);
 const indexOfEnemy=()=>E.boss?14+(E.realm??0):E.type;
 const airborne=i=>[2,6,10,12,16,19].includes(i);
 const impactY=()=>GY-unit()*(bestiary[indexOfEnemy()].size*.48+(airborne(indexOfEnemy())?13:0));
 function resize(){
-  W=cv.clientWidth||340;Hh=cv.clientHeight||236;GY=Math.min(.825*Hh,Hh-37);
+  W=cv.clientWidth||340;Hh=cv.clientHeight||236;GY=Math.min((Hh>W*1.25?.76:.825)*Hh,Hh-37);
   DPR=Math.min(window.devicePixelRatio||1,2.5);
   if(cv.width!==Math.round(W*DPR)||cv.height!==Math.round(Hh*DPR)){
     cv.width=Math.round(W*DPR);cv.height=Math.round(Hh*DPR);curScene=-1;
@@ -1993,10 +1989,10 @@ function mountSkills(){
   $('skillbar').innerHTML=S.eqSk.map(k=>'<button class="sk" data-sk="'+k+'" style="--t:'+SK[k].c+'" title="'+SK[k].n+'" aria-label="'+SK[k].n+'">'+skIco(k)+'<span>'+SK[k].s+'</span><b></b></button>').join('');
 }
 function paneHeading(t){
-  if(t==='hero'||(t==='char'&&charView==='hero'))return '';
+  if(t==='char'&&charView==='hero')return '';
   if(t==='char')return '<div class="pagehead back"><button class="btn" data-a="charview:hero" aria-label="Назад на вкладку Герой">‹ Назад</button><h2>Характеристики</h2></div>';
-  const name={forge:'Кузница',gear:'Сумка',skills:'Боевые навыки',shop:'Лавка',souls:'Души'}[t];
-  return '<div class="pagehead">'+ico('t_'+t)+'<h2>'+name+'</h2></div>';
+  const name={hero:'Улучшения',forge:'Кузница',gear:'Сумка',skills:'Боевые навыки',shop:'Лавка',souls:'Души'}[t];
+  return '<div class="pagehead">'+ico(t==='hero'?'atk':'t_'+t)+'<h2>'+name+'</h2></div>';
 }
 // Cache a mip level of the atlas to avoid resampling tiny highlights on every paint.
 async function cacheGlyphs(){
@@ -2036,13 +2032,6 @@ function mountUI(){
     trim.className='trim';trim.innerHTML=edge.repeat(4);frame.appendChild(trim);
   }
   $('soulBtn').onclick=()=>setTab('souls');
-  const fold=$('fold');
-  fold.onclick=()=>{
-    const folded=$('app').classList.toggle('folded');
-    fold.setAttribute('aria-expanded',String(!folded));
-    fold.title=folded?'Развернуть поле боя':'Свернуть поле боя';
-    fold.setAttribute('aria-label',fold.title);
-  };
   const dialog=$('prefs');
   $('closePrefs').onclick=$('done').onclick=()=>dialog.close();
   $('options').onclick=()=>dialog.showModal();
@@ -2071,7 +2060,7 @@ function mountUI(){
 }
 
 const ib=(n,col,r,cnt)=>{const rc=r>=0?RAR[r].c:col;return '<div class="icb'+(r>=4?' r'+Math.min(r,5):'')+(r>=HI?' hi':'')+'"'+(rc?' style="--rc:'+rc+'"':'')+'>'+ico(n)+(cnt>1?'<i class="cnt">'+cnt+'</i>':'')+'</div>';};
-let tab='hero',pressing=false,confirmKey='',confirmT=0;
+let tab=null,pressing=false,confirmKey='',confirmT=0;
 const TABS=[['hero','Улучшения'],['char','Герой'],['gear','Вещи'],['skills','Навыки'],['shop','Лавка'],['souls','Души']];
 TABS.splice(4,0,['forge','Кузница']);
 mountUI();
@@ -2145,7 +2134,7 @@ function metrics(){
 }
 function paneHero(){
   const m=S.set.buy;
-  return metrics()+`<div class="hdr upgrades"><h3>Улучшения</h3><div class="seg" role="group" aria-label="Количество улучшений">
+  return metrics()+`<div class="hdr upgrades"><h3>За золото</h3><div class="seg" role="group" aria-label="Количество улучшений">
     ${[[1,'×1'],[10,'×10'],[0,'Макс']].map(([value,label])=>'<button class="btn'+(m===value?' on':'')+'" aria-pressed="'+(m===value)+'" data-a="mode:'+value+'">'+label+'</button>').join('')}
     </div></div><div class="roster">${Object.keys(UP).map(upRow).join('')}</div>`;
 }
@@ -2370,7 +2359,14 @@ function paneChar(){
   return h;
 }
 const PANES={hero:paneHero,char:()=>charView==='hero'?paneDoll():paneChar(),gear:paneGear,skills:paneSkills,shop:paneShop,forge:paneForge,souls:paneSouls};
+function markTabs(){
+  for(const b of document.querySelectorAll('#tabs button')){
+    b.classList.toggle('on',b.dataset.tab===tab);
+    b.setAttribute('aria-pressed',String(b.dataset.tab===tab));
+  }
+}
 function renderPanel(force){
+  if(!tab)return;
   const p=$('panel');
   if(tab==='souls'&&!force){ /* не затираем поле с кодом сохранения */
     const box=document.getElementById('saveBox');if(box&&(box.value||document.activeElement===box))return;
@@ -2385,17 +2381,20 @@ function renderPanel(force){
   if(code&&$('saveBox'))$('saveBox').value=code;
   if(active)p.querySelector('[data-a="'+CSS.escape(active)+'"]')?.focus({preventScroll:true});
   p.scrollTop=top;
-  for(const b of document.querySelectorAll('#tabs button')){
-    b.classList.toggle('on',b.dataset.tab===tab);
-    b.setAttribute('aria-pressed',String(b.dataset.tab===tab));
-  }
+  markTabs();
 }
-function setTab(t){tab=t;charView='hero';confirmKey='';const p=$('panel');p.classList.remove('enter');void p.offsetWidth;renderPanel(true);p.scrollTop=0;p.classList.add('enter');setTimeout(()=>p.classList.remove('enter'),450);}
+function setTab(t){
+  tab=t;charView='hero';confirmKey='';
+  $('app').classList.toggle('open',!!t);
+  if(!t){markTabs();$('panel').innerHTML='';$('panel').lastMarkup=null;return;}
+  const p=$('panel');p.classList.remove('enter');void p.offsetWidth;renderPanel(true);p.scrollTop=0;p.classList.add('enter');setTimeout(()=>p.classList.remove('enter'),450);}
 
 document.addEventListener('pointerdown',()=>{pressing=true;});
 const unpress=()=>{setTimeout(()=>{pressing=false;},250);};
 document.addEventListener('pointerup',unpress);document.addEventListener('pointercancel',unpress);
-$('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setTab(b.dataset.tab);});
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const t=b.dataset.tab;setTab(tab===t&&!(t==='char'&&charView==='stats')?null:t);});
+$('closeTab').addEventListener('click',()=>setTab(null));
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&tab&&$('modal').hidden&&!$('prefs').open)setTab(null);});
 $('autobar').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.auto;S.set.autoSk[k]=!S.set.autoSk[k];hud();});
 $('skillbar').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;const k=b.dataset.sk;
@@ -2478,7 +2477,8 @@ function frame(now){
   const sp=paused?0:(S.set.speed||1);dt*=sp;
   accT+=dt;
   while(accT>=0.05){step(0.05);accT-=0.05;}
-  draw(now,Math.min(.12,dt));lastDraw=now;
+  if(tab){updateVisuals(fightClock+accT,Math.min(.12,dt));floats.length=0;}else draw(now,Math.min(.12,dt));
+  lastDraw=now;
   if(now-lastHud>=50){hud();lastHud=now;}
   if(confirmKey&&Date.now()>confirmT){confirmKey='';renderPanel(true);}
   if(now-lastPanel>1000&&!pressing){lastPanel=now;renderPanel(false);
@@ -2492,7 +2492,7 @@ window.addEventListener('pagehide',save);
 /* запуск */
 resize();
 hud();
-setTab('hero');
+setTab(null);
 {
   const gap=(Date.now()-S.t)/1000;
   if(gap>5){const o=offline(gap);if(o)showOffline(o);}
