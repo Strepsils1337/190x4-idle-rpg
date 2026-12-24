@@ -411,6 +411,9 @@ textarea{width:100%;min-height:80px;font:13px monospace;user-select:text;-webkit
 .skt.sel .skb,.skt.slot .skb{box-shadow:0 0 0 2px #fff9,0 0 14px var(--rc)}
 .skinfo{margin-top:10px;padding-top:9px;border-top:1px solid color-mix(in srgb,var(--rc) 50%,transparent)}.skinfo .next{color:#d9b876;margin-top:4px}
 .skact{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px}.skact .btn{flex:1 1 90px}.books{display:flex;align-items:center;gap:5px;color:#cbbcff;font-weight:700}.books .ico{font-size:24px}
+#bookBtn{color:#cbbcff;cursor:pointer}
+@media(max-width:440px){.hud{gap:4px}.brand{gap:5px}.hud h1{font-size:12px;letter-spacing:.04em}#crest{font-size:34px}.ledger{gap:4px}.fund{padding:4px 5px;font-size:13px;gap:3px}.fund>i{font-size:20px}#options{width:26px;font-size:23px}}
+@media(max-width:345px){.brand #crest{display:none}.hud h1{font-size:11px}.fund{padding-inline:3px;font-size:12px}}
 .location #effects{position:static;max-width:100%;justify-self:start;margin-top:5px;line-height:1.3}
 
 </style>
@@ -419,6 +422,7 @@ textarea{width:100%;min-height:80px;font:13px monospace;user-select:text;-webkit
 <header class="hud">
   <div class="brand"><div id="crest"></div><h1>Чёрный <span>берсерк</span></h1></div>
   <div class="ledger">
+    <button id="bookBtn" class="fund" title="Книги знаний" aria-label="Книги знаний"><i id="bookIco"></i><b id="books" class="num">0</b></button>
     <div title="Золото" class="fund"><i id="goldIco"></i><b id="gold" class="num">0</b></div>
     <button id="soulBtn" class="fund" aria-label="Души"><i id="soulIco"></i><b id="souls" class="num">0</b></button>
     <button id="options" title="Настройки" aria-label="Настройки"></button>
@@ -1941,6 +1945,8 @@ function mountUI(){
   $('crest').innerHTML=ico('t_hero');
   $('goldIco').innerHTML=ico('gold');
   $('soulIco').innerHTML=ico('souls');
+  $('bookIco').innerHTML=ico('t_skills');
+  $('bookBtn').onclick=()=>setTab('skills');
   $('options').innerHTML=ico('settings');
   $('king').innerHTML=ico('king');
   $('duel').innerHTML=ico('atk');
@@ -2003,7 +2009,7 @@ function hud(){
     $('stSub').title='Рекорд за забег · '+S.maxStage;
   }
   setT('gold',fmt(S.gold));
-  setT('souls',fmt(S.souls));
+  setT('souls',fmt(S.souls));setT('books',fmt(S.books));
   $('soulBtn').title='Души · бонус '+S.souls*5+'%';
   let p,txt;
   if(E.boss&&E.state==='fight'){p=E.hp/E.maxHp;txt='Босс · '+Math.ceil(E.timeLeft)+' с';}
