@@ -11,20 +11,17 @@
 #panel.enter>*:nth-child(2){animation-delay:.03s}#panel.enter>*:nth-child(3){animation-delay:.06s}#panel.enter>*:nth-child(4){animation-delay:.09s}#panel.enter>*:nth-child(5){animation-delay:.12s}#panel.enter>*:nth-child(n+6){animation-delay:.15s}
 @keyframes pin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 #modal .box.loot3{align-items:center;text-align:center;gap:12px}
-.stage3{position:relative;height:124px;width:100%;display:grid;place-items:center}
-.rays{position:absolute;left:50%;top:50%;width:230px;height:230px;margin:-115px 0 0 -115px;background:repeating-conic-gradient(from 0deg,rgba(255,215,120,.38) 0 8deg,transparent 8deg 22deg);-webkit-mask:radial-gradient(circle,#000 18%,transparent 68%);mask:radial-gradient(circle,#000 18%,transparent 68%);opacity:0;transition:opacity .35s;animation:spin 7s linear infinite}
-.stage3.go .rays{opacity:1}
 @keyframes spin{to{transform:rotate(360deg)}}
-.chestEl{position:relative;color:var(--rc)}
-.chestEl .ico{width:88px;height:88px;filter:drop-shadow(0 0 10px var(--rc))}
-.chestEl.shake{animation:shake .45s ease-in-out 2}
-.chestEl.open{animation:openpop .4s ease-out}
 @keyframes shake{0%,100%{transform:rotate(0)}20%{transform:rotate(-7deg) translateX(-2px)}50%{transform:rotate(7deg) translateX(2px)}80%{transform:rotate(-4deg)}}
 @keyframes openpop{0%{transform:scale(1)}45%{transform:scale(1.22)}100%{transform:scale(1)}}
-.lootgrid{display:flex;flex-direction:column;gap:6px;width:100%;max-height:34vh;overflow-y:auto;text-align:left}
-.lootit{display:flex;align-items:center;gap:10px;background:var(--panel2);border:1px solid var(--line);border-left:3px solid var(--rc);border-radius:3px;padding:6px 8px;opacity:0;animation:lootin .35s ease-out forwards}
+.lootgrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px 6px;width:100%;max-height:46vh;overflow-y:auto;padding:8px 3px 3px}
+.lt{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0;padding:0;border:0;background:none;color:var(--rc);font:inherit;position:relative;cursor:pointer;animation:lootin .25s ease-out}
+.lt .icb{width:min(52px,100%);height:auto;aspect-ratio:1;border:2px solid var(--rc)}.lt .icb .ico{font-size:41px}.lt.sel .icb{box-shadow:0 0 0 2px #fff8,0 0 14px var(--rc)}
+.lt>span{font-size:10px;line-height:1.15;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.lt em{position:absolute;top:-6px;left:50%;transform:translateX(-50%);font:700 9px/1.4 system-ui;background:#2f6b3a;color:#fff;border-radius:3px;padding:0 4px}
+.lootinfo{min-height:2.8em;width:100%;text-align:center}.openrow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;width:100%}.openrow .btn{padding-inline:2px}
 @keyframes lootin{from{opacity:0;transform:translateY(12px) scale(.96)}to{opacity:1;transform:none}}
-@media (prefers-reduced-motion:reduce){.icb.r5,.icb.r4::after,.icb.r5::after,.sk.ready,.rays,.chestEl.shake,.chestEl.open{animation:none}#panel.enter>*{animation:none}.lootit{animation:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.icb.r5,.icb.r4::after,.icb.r5::after,.sk.ready,.lt{animation:none}#panel.enter>*{animation:none}}
 @media (prefers-reduced-motion:reduce){#toast div{animation:none}}
 .icb.hi{border-width:2px;box-shadow:0 0 14px var(--rc),inset 0 0 8px rgba(255,255,255,.14)}
 .item[style*="--rc"] .rar{text-shadow:0 0 8px color-mix(in srgb,var(--rc) 55%,transparent)}
@@ -169,7 +166,7 @@ h1{font-size:clamp(21px,2.1vw,31px);font-weight:bold;letter-spacing:.075em;text-
 .card{padding:12px 5px;display:flex;flex-direction:column;gap:9px;justify-content:center;position:relative;border-bottom:1px solid #a491662e}
 .roster .card{padding:6px 4%;flex:1}
 .card:last-child{border-bottom:0}
-.card p,.s,.lootit .s{font-size:13px;line-height:1.4;color:var(--muted)}
+.card p,.s{font-size:13px;line-height:1.4;color:var(--muted)}
 .row,.hdr,.lead{gap:10px;min-width:0}
 .lead>div:last-child{min-width:0;overflow-wrap:anywhere}
 .t{font:600 16px/1.26 var(--serif);color:#f3ebdc}
@@ -217,7 +214,7 @@ textarea{width:100%;min-height:80px;font:13px monospace;user-select:text;-webkit
 .close{width:34px;height:34px;color:#f1ce8e;font-size:27px}
 #prefs .chk{font-size:14px}
 .quiet *{animation:none!important;transition:none!important}
-.quiet .lootit{opacity:1}
+.quiet .lt{animation:none}
 @media (hover:hover){
  button:enabled:hover{filter:brightness(1.25)}
  #tabs button:hover .ico{transform:translateY(-2px);filter:saturate(1)}
@@ -347,9 +344,6 @@ textarea{width:100%;min-height:80px;font:13px monospace;user-select:text;-webkit
 [data-section=souls]{--section-pos:100% 82%}
 .pagehead h2{text-shadow:0 2px 6px black}
 #fold{display:none}
-.chestEl.open .art{mix-blend-mode:screen;filter:none}
-.chestEl,.rays{mix-blend-mode:screen}
-.chestEl.open{filter:drop-shadow(0 0 12px var(--rc))}
 @media(max-width:899px) and (min-height:561px),(orientation:portrait){
  #panel .pagehead{margin-inline:-9px;padding-block:10px}
  #fold{display:grid;place-items:center;min-height:29px;min-width:29px;color:#e5c588;background:linear-gradient(#2c2d31,#121721);border:1px solid #675334;border-radius:4px;margin-left:-3px}
@@ -825,11 +819,15 @@ function openChest(t,n){
   }
   if(!done)return;
   recalc();
-  /* одинаковые вещи складываем в строки */
+  /* одинаковые вещи складываем в одну плитку */
   const agg=new Map();
-  for(const g of got){const k=g.it.slot+':'+g.it.r+':'+g.res;const a=agg.get(k);if(a)a.n++;else agg.set(k,{it:g.it,res:g.res,n:1});}
-  const rows=[...agg.values()].sort((a,b)=>b.it.r-a.it.r);
-  lastLoot=rows.slice(0,8).map(g=>'<div class="item" style="--rc:'+RAR[g.it.r].c+'"><span class="rar">'+RAR[g.it.r].n+'</span> '+itemName(g.it)+(g.n>1?' ×'+g.n:'')+' · '+RES[g.res]+'</div>').join('')+(rows.length>8?'<div class="s" style="color:var(--muted)">и ещё '+(rows.length-8)+' вид.</div>':'');
+  for(const g of got){
+    const k=g.it.slot+':'+g.it.r;let a=agg.get(k);
+    if(!a)agg.set(k,a={it:g.it,n:0,eq:false});
+    a.n++;if(g.res==='equipped')a.eq=true;
+  }
+  const rows=[...agg.values()].sort((a,b)=>b.it.r-a.it.r||SLOTS.indexOf(a.it.slot)-SLOTS.indexOf(b.it.slot));
+  for(const a of rows)a.eq=a.eq&&S.eq[a.it.slot].r===a.it.r; /* пометка только на том, что осталось надетым */
   showLoot(rows,t,done);
 }
 const elixFull=b=>S.buffs[b]+(b==='xp'?1800:600)>(b==='xp'?5400:3600);
@@ -1833,7 +1831,7 @@ function mountUI(){
 }
 
 const ib=(n,col,r,cnt)=>{const rc=r>=0?RAR[r].c:col;return '<div class="icb'+(r>=4?' r'+Math.min(r,5):'')+(r>=HI?' hi':'')+'"'+(rc?' style="--rc:'+rc+'"':'')+'>'+ico(n)+(cnt>1?'<i class="cnt">'+cnt+'</i>':'')+'</div>';};
-let tab='hero',lastLoot='',pressing=false,confirmKey='',confirmT=0;
+let tab='hero',pressing=false,confirmKey='',confirmT=0;
 const TABS=[['hero','Герой'],['char','Персонаж'],['gear','Вещи'],['skills','Навыки'],['shop','Лавка'],['souls','Души']];
 TABS.splice(4,0,['forge','Кузница']);
 mountUI();
@@ -1997,11 +1995,11 @@ function paneShop(){
   CHEST.forEach((ch,i)=>{
     const c=ch.mul*6;
     h+='<div class="card"><div class="row"><div class="lead">'+ib('chest'+i,CH_COL[i])+'<div><div class="t">'+ch.n+'</div><div class="s">'+ch.d+'. Вещи высокого ранга выпадают, когда этап дорос до них.</div></div></div></div>'
-     +'<div style="display:flex;gap:8px"><button class="btn pri num" style="flex:1" data-a="chest:'+i+':1" '+(canB(c)?'':'disabled')+'>Открыть<small>'+fmt(c)+'</small></button>'
+     +'<div style="display:flex;gap:8px"><button class="btn pri num" style="flex:1" data-a="chest:'+i+':1" '+(canB(c)?'':'disabled')+'>×1<small>'+fmt(c)+'</small></button>'
      +'<button class="btn num" style="flex:1" data-a="chest:'+i+':10" '+(canB(c*10)?'':'disabled')+'>×10<small>'+fmt(c*10)+'</small></button>'
-     +'<button class="btn num" style="flex:1" data-a="chest:'+i+':20" '+(canB(c*20)?'':'disabled')+'>×20<small>'+fmt(c*20)+'</small></button></div></div>';
+     +'<button class="btn num" style="flex:1" data-a="chest:'+i+':20" '+(canB(c*20)?'':'disabled')+'>×20<small>'+fmt(c*20)+'</small></button>'
+     +'<button class="btn num" style="flex:1" data-a="chest:'+i+':50" '+(canB(c*50)?'':'disabled')+'>×50<small>'+fmt(c*50)+'</small></button></div></div>';
   });
-  if(lastLoot)h+='<div class="card"><h3>Последняя добыча</h3><div class="loot">'+lastLoot+'</div></div>';
   const ec=costElix();
   h+='<div class="sec">Эликсиры</div>';
   [['gold','Эликсир жадности','Золото ×2 на 10 минут','elixGold','#cda553'],['atk','Эликсир ярости','Атака ×2 на 10 минут','elixAtk','#e0606a'],['xp','Эликсир знаний','Опыт +50% на 30 минут','level','#7fd0ff']].forEach(e=>{
@@ -2036,24 +2034,26 @@ function paneSouls(){
   return h;
 }
 
-let lootSeq=0;
+/* добыча плитками: иконка типа вещи, цвет и подпись ранга, количество */
+const RAR_S=['Обычн.','Необычн.','Редкий','Эпич.','Легенд.','Мифич.','Мифич.+'];
+function lootTiles(rows){
+  return rows.map(g=>{const r=RAR[g.it.r],full=r.n+' '+itemName(g.it)+(g.n>1?' ×'+g.n:'');
+    return '<button class="lt" style="--rc:'+r.c+'" data-info="'+full+' · '+statsTxt(g.it)+(g.eq?' · надето':'')+'" aria-label="'+full+'">'+ib(g.it.slot,null,g.it.r,g.n)+'<span>'+(RAR_S[g.it.r]||r.n)+'</span>'+(g.eq?'<em>надето</em>':'')+'</button>';}).join('');
+}
 function showLoot(rows,tier,done){
-  const seq=++lootSeq;
-  const m=document.getElementById('modal'),b=document.getElementById('modalBox'),col=CH_COL[tier],ch=CHEST[tier],c=ch.mul*6;
+  const m=document.getElementById('modal'),b=document.getElementById('modalBox'),ch=CHEST[tier],c=ch.mul*6;
   b.className='box loot3';
-  const btn=n=>'<button class="btn num" style="flex:1" data-open="'+n+'" data-cost="'+c*n+'" '+(S.gold>=c*n?'':'disabled')+'>×'+n+'<small>'+fmt(c*n)+'</small></button>';
-  b.innerHTML='<h2>'+ch.n+(done>1?' ×'+done:'')+'</h2><div class="stage3" id="lootStage"><div class="rays"></div><div class="chestEl shake" id="chestEl" style="--rc:'+col+'">'+ico('chest'+tier)+'</div></div>'
-   +'<div class="lootgrid" id="lootGrid"></div>'
-   +'<div class="s" style="width:100%;text-align:left">Открыть ещё</div><div style="display:flex;gap:8px;width:100%">'+btn(1)+btn(10)+btn(20)+'</div>'
+  const btn=n=>'<button class="btn num" data-open="'+n+'" data-cost="'+c*n+'" '+(S.gold>=c*n?'':'disabled')+'>×'+n+'<small>'+fmt(c*n)+'</small></button>';
+  b.innerHTML='<h2>'+ch.n+(done>1?' ×'+done:'')+'</h2><div class="lootgrid" id="lootGrid">'+lootTiles(rows)+'</div>'
+   +'<div class="s lootinfo" id="lootInfo">Нажмите на вещь, чтобы увидеть её свойства</div>'
+   +'<div class="openrow">'+[1,10,20,50].map(btn).join('')+'</div>'
    +'<button class="btn pri" id="lootOk" style="width:100%">Закрыть</button>';
   m.hidden=false;
-  const reduce=options.quiet;
-  setTimeout(()=>{
-    const ce=document.getElementById('chestEl'),st=document.getElementById('lootStage'),gr=document.getElementById('lootGrid');
-    if(!ce||m.hidden||seq!==lootSeq)return;
-    ce.classList.remove('shake');ce.classList.add('open');ce.innerHTML=ico(rows[0]?.it.slot||'chestOpen');st.classList.add('go');
-    gr.innerHTML=rows.map((g,i)=>{const it=g.it;return '<div class="lootit" style="--rc:'+RAR[it.r].c+';animation-delay:'+(Math.min(i,12)*0.08)+'s">'+ib(it.slot,null,it.r,g.n)+'<div><div class="t"><span class="rar">'+RAR[it.r].n+'</span> '+itemName(it)+(g.n>1?' ×'+g.n:'')+'</div><div class="s num">'+statsTxt(it)+' · '+RES[g.res]+'</div></div></div>';}).join('');
-  },reduce?0:(done>1?450:950));
+  document.getElementById('lootGrid').onclick=e=>{
+    const t=e.target.closest('.lt');if(!t)return;
+    for(const x of b.querySelectorAll('.lt'))x.classList.toggle('sel',x===t);
+    document.getElementById('lootInfo').textContent=t.dataset.info;
+  };
   document.getElementById('lootOk').onclick=()=>{m.hidden=true;b.className='box';renderPanel(true);};
   b.querySelectorAll('[data-open]').forEach(el=>el.onclick=()=>{openChest(tier,+el.dataset.open);});
 }
@@ -2166,11 +2166,11 @@ $('panel').addEventListener('click',e=>{
       try{
         const o=JSON.parse(decodeURIComponent(escape(atob(box.value.trim()))));
         if(!o||o.v!==1||typeof o.gold!=='number')throw 0;
-        S=migrate(merge(fresh(),o));resetFight();lastLoot=lastForge='';save();box.value='';toast('Сохранение загружено');
+        S=migrate(merge(fresh(),o));resetFight();lastForge='';save();box.value='';toast('Сохранение загружено');
       }catch(err){toast('Код не подошёл. Проверьте, что он скопирован целиком.','#c4414a');return;}
       break;}
     case 'reset':
-      if(confirmKey==='reset'){confirmKey='';S=fresh();resetFight();lastLoot=lastForge='';save();toast('Новая игра');}
+      if(confirmKey==='reset'){confirmKey='';S=fresh();resetFight();lastForge='';save();toast('Новая игра');}
       else{confirmKey='reset';confirmT=Date.now()+4000;}
       break;
   }
