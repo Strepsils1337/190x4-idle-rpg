@@ -483,7 +483,8 @@ textarea{width:100%;min-height:80px;font:13px monospace;user-select:text;-webkit
 .avPrev{display:grid;place-items:center;--av:118px;flex:none}.avTabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;flex:none}
 .avGrid{flex:1;min-height:0;overflow-y:auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-content:start;gap:10px 6px;padding:4px;scrollbar-width:thin;scrollbar-color:#826742 transparent}
 .avGrid button{--av:min(74px,17vw);display:grid;justify-items:center;gap:4px;min-width:0;padding:6px 2px;border:1px solid transparent;border-radius:5px;background:none;color:var(--fg);font:500 11px/1.2 var(--body);cursor:pointer}.avGrid button.sel{border-color:#e9be74;background:#e9be741f}.avGrid button>span:last-child{max-width:100%;overflow:hidden;text-overflow:ellipsis}
-#avOk,#tOk{flex:none}
+#tOk{flex:none}.avAct{flex:none;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px}.avAct{height:54px}.avAct .btn{min-height:0;height:100%;white-space:nowrap}.avPrev .s{margin-top:4px}
+.avGrid button{position:relative}.avGrid .off .ava{opacity:.42;filter:grayscale(.55)}.avGrid .off>.lock{position:absolute;left:50%;top:calc(var(--av)*.5 + 6px);transform:translate(-50%,-50%);font-size:24px;filter:drop-shadow(0 1px 3px #000)}.avGrid .off>span:last-child{color:#d9b876}.avGrid .off .gold{font-size:14px;margin-right:2px}
 .tGroups{display:flex;flex-wrap:wrap;gap:6px;flex:none}.tGroups .btn{position:relative;flex:1 1 auto;min-height:34px;padding:5px 9px;font-size:12px}.tGroups .dot{right:-4px;top:-5px}
 .tList{flex:1;min-height:0;overflow-y:auto;display:grid;align-content:start;gap:7px;padding-right:4px;scrollbar-width:thin;scrollbar-color:#826742 transparent}
 .tRow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 11px;border:1px solid #6d5636;border-left:3px solid var(--rc,#d39a35);border-radius:4px;background:#141a24}.tRow.on{background:#2b2413;border-color:#e9be74}.tRow.off{border-color:#2f333c;border-left-color:#4b4f59}
@@ -675,7 +676,7 @@ function newId(){
 const NICK0='Берсерк',NICK_MAX=16;
 const cleanNick=x=>String(x).replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2060-\u2069<>]/g,'').replace(/\s+/g,' ').trim().slice(0,NICK_MAX)||NICK0;
 const esc=x=>String(x).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-function fresh(){return{v:1,me:{nick:NICK0,id:newId(),icon:0,frame:0,title:'',seen:[]},t:Date.now(),gold:0,souls:0,stage:1,maxStage:1,best:1,kill:0,
+function fresh(){return{v:1,me:{nick:NICK0,id:newId(),icon:0,frame:0,title:'',seen:[],own:null},t:Date.now(),gold:0,souls:0,stage:1,maxStage:1,best:1,kill:0,
   up:{atk:0,hp:0,def:0,crit:0,spd:0,gold:0},sk:Object.fromEntries(SKEYS.map(k=>[k,SK_START.includes(k)?1:0])),eqSk:[...SK_START],books:0,
   enh:Object.fromEntries(SLOTS.map(k=>[k,0])),eq:Object.fromEntries(SLOTS.map(k=>[k,null])),
   inv:[],buffs:{gold:0,atk:0,xp:0},meta:{off:0,bag:0},char:{lv:1,xp:0,pts:{atk:0,hp:0,def:0,crit:0,spd:0,gold:0}},
@@ -723,6 +724,8 @@ function migrate(s){
   { /* персонаж и счётчик найденных вещей по рангам */
     const m=s.me,int=(x,n)=>{x=Math.floor(x);return x>=0&&x<n?x:0;};
     m.nick=cleanNick(m.nick);m.icon=int(m.icon,ICONS.length);m.frame=int(m.frame,FRAMES.length);
+    if(!Array.isArray(m.own))m.own=['f'+m.frame,'i'+m.icon]; /* что выбрали до появления замков, остаётся */
+    m.own=[...new Set(m.own.filter(x=>typeof x==='string'&&/^[fi]\d+$/.test(x)))];
     if(!/^BRS-[0-9A-Z]{4}-[0-9A-Z]{4}$/.test(m.id))m.id=newId();
     m.seen=m.seen.filter(x=>typeof x==='string');if(!TITLE[m.title])m.title='';
     const had=s.stats.items;s.stats.items=RAR.map((_,r)=>Math.max(0,Math.floor(+had[r]||0)));
@@ -735,6 +738,16 @@ function migrate(s){
    Группа: счётчик, свойство, порог -> [название, прибавка в %]. Действует только выбранный титул. */
 const ICONS=['Шлем берсерка','Король-череп','Ярость','Лев','Скелет-страж','Призрак','Бес','Голем','Упырь','Нетопырь','Паук','Теневой волк','Спороносец','Око','Скорпион','Огненный дух','Падший рыцарь','Костяной король','Матерь трясины','Лесной жнец','Привратник','Пепельный палач','Владыка бездны','Слизень'];
 const FRAMES=['Железо','Бронза','Серебро','Золото','Шипы','Лёд','Пламя','Терновник','Бездна','Дракон','Корона','Небеса'];
+/* как открыть рамку (f) или иконку (i): 0 - сразу, st - дойти до этапа, g - купить за золото */
+const AV_REQ={
+  f:[0,{st:10},{st:25},{g:1e6},{st:40},{g:5e7},{st:60},{g:5e9},{st:90},{g:1e13},{st:130},{st:170}],
+  i:[0,{st:100},{g:5e13},{g:1e15},0,{g:5e3},{g:2e4},{g:1e8},{g:1e5},0,{g:5e5},{g:1e7},{g:2.5e6},{g:1e12},{g:1e9},{g:1e10},{g:1e11},{st:10},{st:20},{st:30},{st:40},{st:50},{st:60},0]
+};
+const avOpen=(k,i)=>{const q=AV_REQ[k][i];return !q||(q.st&&S.best>=q.st)||(S.me.own||[]).includes(k+i);};
+function avBuy(k,i){
+  const q=AV_REQ[k][i];if(avOpen(k,i)||!q.g||S.gold<q.g)return false;
+  S.gold-=q.g;S.me.own=[...(S.me.own||[]),k+i];S.me[k==='f'?'frame':'icon']=i;save();return true;
+}
 const T_STAT={atk:'к атаке',hp:'к здоровью',def:'к защите',cdmg:'к урону крита',gold:'к добыче золота',xp:'к опыту'};
 const T_GROUP=[
  {k:'kill',n:'Монстры',st:'atk',cnt:()=>S.stats.kills,need:n=>'Убить монстров: '+num(n),t:[[1,'Новичок',1],[10,'Забияка',2],[50,'Охотник',3],[100,'Истребитель',4],[200,'Мясник',5],[500,'Гроза погоста',6],[1000,'Жнец',8],[2500,'Кровавый клинок',10],[5000,'Палач тварей',12],[10000,'Погибель чудовищ',15],[25000,'Ходячая смерть',18],[50000,'Опустошитель',22],[100000,'Чёрный берсерк',30]]},
@@ -2452,7 +2465,7 @@ function paneChar(){
 }
 const avatar=(i,f)=>'<span class="ava"><i class="avIco" style="background-position:'+(i%6)*20+'% '+Math.floor(i/6)*100/3+'%"></i><i class="avFr" style="background-position:'+(f%4)*100/3+'% '+Math.floor(f/4)*50+'%"></i></span>';
 const freshTitles=()=>TITLES.filter(t=>hasTitle(t)&&!S.me.seen.includes(t.id));
-let toldTitles=null;
+let toldTitles=null,toldBest=0;
 /* раз в секунду: сообщаем о новых титулах */
 function checkTitles(){
   const got=TITLES.filter(hasTitle).map(t=>t.id);
@@ -2460,6 +2473,8 @@ function checkTitles(){
     const n=got.filter(x=>!toldTitles.has(x)&&!S.me.seen.includes(x));
     if(n.length===1)toast('Новый титул: '+TITLE[n[0]].n,'#e9be74');else if(n.length)toast('Новых титулов: '+n.length,'#e9be74');
   }
+  if(toldBest&&S.best>toldBest)for(const [k,n,a] of [['f','рамка',FRAMES],['i','иконка',ICONS]])AV_REQ[k].forEach((q,i)=>{if(q&&q.st>toldBest&&q.st<=S.best)toast('Открыта '+n+': '+a[i],'#e9be74');});
+  toldBest=S.best;
   toldTitles=new Set(got);
 }
 function paneMe(){
@@ -2474,17 +2489,22 @@ function paneMe(){
     +'</div><p>За эти достижения открываются титулы. Они остаются после перерождения.</p></div>';
 }
 function closeModal(){const m=$('modal');m.hidden=true;m.onclick=null;$('modalBox').className='box';renderPanel(true);hud();}
-let avTab='frame';
+let avTab='frame',avTry=-1; /* avTry - закрытая картинка, которую примеряют */
 function showAvatar(){
-  const m=$('modal'),b=$('modalBox'),me=S.me,fr=avTab==='frame',old=b.querySelector('.avGrid')?.scrollTop||0;
+  const m=$('modal'),b=$('modalBox'),me=S.me,fr=avTab==='frame',K=fr?'f':'i',names=fr?FRAMES:ICONS,old=b.querySelector('.avGrid')?.scrollTop||0;
+  const sel=avTry>=0?avTry:me[avTab],q=avTry>=0?AV_REQ[K][avTry]:0,pic=(i,f)=>fr?avatar(me.icon,f):'<span class="ava ic"><i class="avIco" style="background-position:'+(i%6)*20+'% '+Math.floor(i/6)*100/3+'%"></i></span>';
+  const open=names.filter((_,i)=>avOpen(K,i)).length;
   b.className='box avBox';
-  b.innerHTML='<div class="avPrev">'+avatar(me.icon,me.frame)+'</div>'
-    +'<div class="avTabs" role="tablist">'+[['frame','Рамка'],['icon','Иконка']].map(([k,n])=>'<button class="btn'+(avTab===k?' pri':'')+'" role="tab" aria-selected="'+(avTab===k)+'" data-t="'+k+'">'+n+'</button>').join('')+'</div>'
-    +'<div class="avGrid">'+(fr?FRAMES:ICONS).map((n,i)=>'<button data-i="'+i+'" class="'+((fr?me.frame:me.icon)===i?'sel':'')+'" aria-label="'+n+'">'+(fr?avatar(me.icon,i):'<span class="ava ic"><i class="avIco" style="background-position:'+(i%6)*20+'% '+Math.floor(i/6)*100/3+'%"></i></span>')+'<span>'+n+'</span></button>').join('')+'</div>'
-    +'<button class="btn pri" id="avOk">Готово</button>';
+  b.innerHTML='<div class="avPrev">'+avatar(fr?me.icon:sel,fr?sel:me.frame)+'<div class="s">'+names[sel]+(q?' · примерка':'')+'</div></div>'
+    +'<div class="avTabs" role="tablist">'+[['frame','Рамка'],['icon','Иконка']].map(([k,n])=>'<button class="btn'+(avTab===k?' pri':'')+'" role="tab" aria-selected="'+(avTab===k)+'" data-t="'+k+'">'+n+(avTab===k?' '+open+' / '+names.length:'')+'</button>').join('')+'</div>'
+    +'<div class="avGrid">'+names.map((n,i)=>{const ok=avOpen(K,i),r=AV_REQ[K][i];
+      return '<button data-i="'+i+'" class="'+(sel===i?'sel':'')+(ok?'':' off')+'" aria-label="'+n+(ok?'':', закрыто')+'">'+pic(i,i)+(ok?'':ico('lock'))+'<span>'+(ok?n:r.g?ico('gold')+fmt(r.g):'Этап '+r.st)+'</span></button>';}).join('')+'</div>'
+    +'<div class="avAct"><button class="btn'+(q?'':' pri')+'" id="avOk">'+(q?'Закрыть':'Готово')+'</button>'
+    +(q?q.g?'<button class="btn pri num" id="avBuy" data-cost="'+q.g+'" '+(S.gold>=q.g?'':'disabled')+'>Купить<small>'+ico('gold')+' '+fmt(q.g)+'</small></button>':'<button class="btn" disabled>Нужен этап '+q.st+'<small>лучший: '+S.best+'</small></button>':'')+'</div>';
   m.hidden=false;b.querySelector('.avGrid').scrollTop=old;
-  b.querySelectorAll('[data-t]').forEach(x=>x.onclick=()=>{avTab=x.dataset.t;b.querySelector('.avGrid').scrollTop=0;showAvatar();});
-  b.querySelectorAll('[data-i]').forEach(x=>x.onclick=()=>{me[avTab]=+x.dataset.i;showAvatar();hud();});
+  b.querySelectorAll('[data-t]').forEach(x=>x.onclick=()=>{avTab=x.dataset.t;avTry=-1;b.querySelector('.avGrid').scrollTop=0;showAvatar();});
+  b.querySelectorAll('[data-i]').forEach(x=>x.onclick=()=>{const i=+x.dataset.i;if(avOpen(K,i)){me[avTab]=i;avTry=-1;}else avTry=i;showAvatar();hud();});
+  if($('avBuy'))$('avBuy').onclick=()=>{if(avBuy(K,avTry)){toast((fr?'Рамка':'Иконка')+' куплена: '+names[avTry],'#e9be74');avTry=-1;}showAvatar();hud();};
   $('avOk').onclick=closeModal;m.onclick=e=>{if(e.target===m)closeModal();};
 }
 let tGroup='kill';
@@ -2582,7 +2602,7 @@ $('panel').addEventListener('click',e=>{
     case 'skup':upSk(x,+y);break;
     case 'skwear':wearSk(x,+y);break;
     case 'chest':openChest(+x,+y);break;
-    case 'avatar':showAvatar();return;
+    case 'avatar':avTry=-1;showAvatar();return;
     case 'titles':{const f=freshTitles()[0];if(f)tGroup=f.g;else if(myTitle())tGroup=myTitle().g;showTitles();return;}
     case 'copyid':{const ok=()=>toast('ID скопирован'),no=()=>{const g=getSelection(),n=el.previousElementSibling;g.selectAllChildren(n);toast('Скопируйте выделенный ID');};
       try{navigator.clipboard.writeText(S.me.id).then(ok,no);}catch(err){no();}return;}
@@ -2613,7 +2633,7 @@ $('panel').addEventListener('click',e=>{
       }catch(err){toast('Код не подошёл. Проверьте, что он скопирован целиком.','#c4414a');return;}
       break;}
     case 'reset':
-      if(confirmKey==='reset'){confirmKey='';{const me=S.me;S=fresh();Object.assign(S.me,{nick:me.nick,id:me.id,icon:me.icon,frame:me.frame});}resetFight();lastForge='';save();toast('Новая игра');}
+      if(confirmKey==='reset'){confirmKey='';{const me=S.me;S=fresh();Object.assign(S.me,{nick:me.nick,id:me.id,icon:me.icon,frame:me.frame,own:[...new Set([...(me.own||[]),'f'+me.frame,'i'+me.icon])]});}resetFight();lastForge='';save();toast('Новая игра');}
       else{confirmKey='reset';confirmT=Date.now()+4000;}
       break;
   }
@@ -2658,7 +2678,7 @@ setTab(null);
   st=calc();H.hp=st.hp;
 }
 requestAnimationFrame(t=>{last=t;lastDraw=t;requestAnimationFrame(frame);});
-window.__game={get S(){return S;},step,calc:()=>st,recalc,buyUp,openSk,upSk,wearSk,bookCost,openCost,cast,SK,skDesc,get act(){return act;},get B(){return B;},TITLES,hasTitle,myTitle,enhance,openChest,buyElixir,buyMeta,costUp,costEnh,rebirth,soulGain,offline,fmt,G,eHP,eATK,get H(){return H;},get E(){return E;},receive,forge,FC:FORGE_COST,bagAdd,bagCount,dropRank,chestRank,itemName,itemStats,sellPrice,cd,gainXp,freePts,xpNeed};
+window.__game={get S(){return S;},step,calc:()=>st,recalc,buyUp,openSk,upSk,wearSk,bookCost,openCost,cast,SK,skDesc,get act(){return act;},get B(){return B;},TITLES,hasTitle,avOpen,avBuy,AV_REQ,myTitle,enhance,openChest,buyElixir,buyMeta,costUp,costEnh,rebirth,soulGain,offline,fmt,G,eHP,eATK,get H(){return H;},get E(){return E;},receive,forge,FC:FORGE_COST,bagAdd,bagCount,dropRank,chestRank,itemName,itemStats,sellPrice,cd,gainXp,freePts,xpNeed};
 </script>
 
 </body></html>
