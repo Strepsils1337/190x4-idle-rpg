@@ -14,12 +14,14 @@
 @keyframes spin{to{transform:rotate(360deg)}}
 @keyframes shake{0%,100%{transform:rotate(0)}20%{transform:rotate(-7deg) translateX(-2px)}50%{transform:rotate(7deg) translateX(2px)}80%{transform:rotate(-4deg)}}
 @keyframes openpop{0%{transform:scale(1)}45%{transform:scale(1.22)}100%{transform:scale(1)}}
-.lootgrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px 6px;width:100%;max-height:46vh;overflow-y:auto;padding:8px 3px 3px}
+.lootgrid{--tile:min(50px,calc((min(410px,93vw) - 84px)/6));display:grid;grid-template-columns:repeat(6,minmax(0,1fr));align-content:start;gap:10px 5px;width:100%;height:min(calc(4*(var(--tile) + 26px) + 8px),46dvh);flex:none;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#826742 transparent;padding:8px 0 3px} /* высота всегда на 4 ряда, лишнее прокручивается */
+.loot3 h2{font-size:clamp(17px,5.2vw,23px);white-space:nowrap}
 .lt{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0;padding:0;border:0;background:none;color:var(--rc);font:inherit;position:relative;cursor:pointer;animation:lootin .25s ease-out}
-.lt .icb{width:min(52px,100%);height:auto;aspect-ratio:1;border:2px solid var(--rc)}.lt .icb .ico{font-size:41px}.lt.sel .icb{box-shadow:0 0 0 2px #fff8,0 0 14px var(--rc)}
-.lt>span{font-size:10px;line-height:1.15;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.lt .icb{width:var(--tile);height:var(--tile);border:2px solid var(--rc)}.lt .icb .ico{font-size:calc(var(--tile)*.8)}.lt.sel .icb{box-shadow:0 0 0 2px #fff8,0 0 14px var(--rc)}
+.lt>span{font-size:10px;line-height:12px;white-space:nowrap;letter-spacing:-.02em;max-width:100%;overflow:hidden;text-overflow:ellipsis}
 .lt em{position:absolute;top:-6px;left:50%;transform:translateX(-50%);font:700 9px/1.4 system-ui;background:#2f6b3a;color:#fff;border-radius:3px;padding:0 4px}
-.lootinfo{min-height:2.8em;width:100%;text-align:center}.openrow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;width:100%}.openrow .btn{padding-inline:2px}
+@media(max-height:560px){#modal .lootgrid{height:36dvh}#modal .loot3{gap:8px;padding-block:14px}}@media(max-width:365px){.lt>span{font-size:9px}}
+.lootinfo{flex:none;height:4.2em;display:grid;place-content:center;overflow:hidden;width:100%;text-align:center}.openrow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;width:100%}.openrow .btn{padding-inline:2px}
 @keyframes lootin{from{opacity:0;transform:translateY(12px) scale(.96)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.icb.r5,.icb.r4::after,.icb.r5::after,.sk.ready,.lt{animation:none}#panel.enter>*{animation:none}}
 @media (prefers-reduced-motion:reduce){#toast div{animation:none}}
