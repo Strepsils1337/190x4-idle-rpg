@@ -408,9 +408,10 @@ textarea{width:100%;min-height:80px;font:13px monospace;user-select:text;-webkit
 .skb>.ico{font-size:44px}.skb>.ski{font-size:36px}.skb b{position:absolute;right:3px;bottom:2px;font-size:12px;line-height:1;text-shadow:0 1px 2px #000,0 0 5px #000}
 .skb em{position:absolute;top:-7px;left:50%;transform:translateX(-50%);white-space:nowrap;font:700 9px/1.45 system-ui;background:#2f6b3a;color:#fff;border-radius:3px;padding:0 4px}
 .skt.off .skb{border-color:color-mix(in srgb,var(--rc) 45%,#222)}.skt.off .skb>.ico:first-child{opacity:.38;filter:grayscale(.6)}.skt.off>span{color:var(--muted)}.skt .skb>.lock{position:absolute;right:2px;bottom:2px;font-size:17px}
-.skt.sel .skb,.skt.slot .skb{box-shadow:0 0 0 2px #fff9,0 0 14px var(--rc)}
+.skt.sel .skb{box-shadow:0 0 0 2px #fff9,0 0 14px var(--rc)}
 .skinfo{margin-top:10px;padding-top:9px;border-top:1px solid color-mix(in srgb,var(--rc) 50%,transparent)}.skinfo .next{color:#d9b876;margin-top:4px}
-.skact{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px}.skact .btn{flex:1 1 90px}.books{display:flex;align-items:center;gap:5px;color:#cbbcff;font-weight:700}.books .ico{font-size:24px}
+.skact{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px}.skact .btn{flex:1 1 90px}.wearcap{margin-top:10px}.skwear{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:5px}.skwear .btn{padding-inline:2px;min-width:0}.skwear .btn small{display:block;font-size:clamp(9px,2.9vw,12px);letter-spacing:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.skwear .on{border-color:#5aa468;color:#a9e0b3;opacity:1}
+.books{display:flex;align-items:center;gap:5px;color:#cbbcff;font-weight:700}.books .ico{font-size:24px}
 #bookBtn{color:#cbbcff;cursor:pointer}
 @media(max-width:440px){.hud{gap:4px}.brand{gap:5px}.hud h1{font-size:12px;letter-spacing:.04em}#crest{font-size:34px}.ledger{gap:4px}.fund{padding:4px 5px;font-size:13px;gap:3px}.fund>i{font-size:20px}#options{width:26px;font-size:23px}}
 @media(max-width:345px){.brand #crest{display:none}.hud h1{font-size:11px}.fund{padding-inline:3px;font-size:12px}}
@@ -557,10 +558,11 @@ const SK_OPEN=[0,1e4,2.5e5,5e6,2.5e8,2e10,5e12,2e15];
 const lvR=(l,a,b)=>1+a*(Math.min(l,30)-1)+b*Math.max(0,l-30);
 const skV={ /* сила навыка k на уровне l */
   dmg:(k,l)=>Math.pow(1.25,SK[k].r)*lvR(l,.15,.05),
-  atk:l=>lvR(l,.1,.02),heal:l=>lvR(l,.04,.01),side:l=>1+.01*(l-1)
+  atk:l=>lvR(l,.1,.02),heal:l=>lvR(l,.04,.01),side:l=>1+.01*(l-1),
+  red:(k,l)=>1-(1-(SK[k].red||0))*(1-.005*(l-1)) /* пропущенный урон падает на 0,5% за уровень */
 };
 function skDesc(k,l){
-  const d=SK[k],o=[],D=skV.dmg(k,l),sd=skV.side(l),P=pc,X=x=>'×'+(x<100?x.toFixed(1).replace('.',','):fmt(x));
+  const d=SK[k],o=[],D=skV.dmg(k,l),sd=skV.side(l),P=x=>String(+(x*100).toFixed(1)).replace('.',',')+'%',X=x=>'×'+(x<1000?x.toFixed(1).replace('.',','):fmt(x));
   if(d.hit)o.push((d.hits?d.hits+' '+ru(d.hits,['удар','удара','ударов'])+', всего ':'Удар ')+X(d.hit*D)+' атаки'+(d.boss?', боссу на '+P(d.boss-1)+' больше':'')+(d.low?', врагу ниже 35% здоровья вдвое больше':''));
   if(d.dot)o.push('ещё '+X(d.dot*D)+' атаки за '+d.dotT+' с');
   if(d.stun)o.push('оглушает на '+d.stun+' с');
@@ -573,9 +575,9 @@ function skDesc(k,l){
   if(d.aspd)b.push('+'+P(d.aspd*sd)+' к скорости атаки');
   if(d.crit)b.push('+'+P(d.crit*sd)+' к шансу крита');
   if(d.cdmg)b.push('+'+P(d.cdmg*sd)+' к урону крита');
-  if(d.red)b.push(d.red>=1?'урон не проходит':'−'+P(d.red)+' получаемого урона');
-  if(d.ls)b.push('каждый удар лечит '+(d.ls*sd*100).toFixed(1)+'% здоровья');
-  if(d.regen)b.push('+'+(d.regen*sd*100).toFixed(1)+'% здоровья в секунду');
+  if(d.red)b.push(d.red>=1?'урон не проходит':'−'+P(skV.red(k,l))+' получаемого урона');
+  if(d.ls)b.push('каждый удар лечит '+(d.ls*sd*100).toFixed(2).replace('.',',')+'% здоровья');
+  if(d.regen)b.push('+'+(d.regen*sd*100).toFixed(2).replace('.',',')+'% здоровья в секунду');
   if(b.length)o.push(b.join(', ')+' на '+d.dur+' с');
   else if(d.shield)o[o.length-1]+=' на '+d.dur+' с';
   const t=o.join('; ');return t[0].toUpperCase()+t.slice(1);
@@ -824,7 +826,7 @@ function sumBuffs(){
   for(const k in act){
     const a=act[k],d=SK[k],sd=skV.side(a.l);
     B.atk+=(d.atk||0)*skV.atk(a.l);B.aspd+=(d.aspd||0)*sd;B.crit+=(d.crit||0)*sd;B.cdmg+=(d.cdmg||0)*sd;
-    B.ls+=(d.ls||0)*sd;B.regen+=(d.regen||0)*sd;B.pass*=1-(d.red||0);
+    B.ls+=(d.ls||0)*sd;B.regen+=(d.regen||0)*sd;if(d.red)B.pass*=1-skV.red(k,a.l);
     if(d.atk||d.aspd||d.crit||d.ls)rageT=Math.max(rageT,a.t);
     if(d.shield)sh=shieldHp>0;
     if(d.red||(d.shield&&shieldHp>0))barrierT=Math.max(barrierT,a.t);
@@ -2145,12 +2147,12 @@ function paneForge(){
   if(lastForge)h+='<div class="card"><h3>Последняя ковка</h3><div class="loot"><div class="item">'+lastForge+'</div></div></div>';
   return h;
 }
-let skSel='cleave',skSlot=0;
+let skSel='cleave';
 function paneSkills(){
   const near=c=>'<b class="num">'+fmt(c)+'</b>';
   let h='<div class="card"><div class="hdr"><h3>В бою</h3><span class="books num" title="Книги знаний">'+ico('t_skills')+' '+fmt(S.books)+'</span></div>'
-   +'<div class="skgrid">'+S.eqSk.map((k,i)=>'<button class="skt worn'+(i===skSlot?' slot':'')+'" data-a="skslot:'+i+'" style="--rc:'+RAR[SK[k].r].c+'" aria-label="Ячейка '+(i+1)+': '+SK[k].n+'"><i class="skb">'+skIco(k)+'<b class="num">'+S.sk[k]+'</b></i><span>'+SK[k].s+'</span></button>').join('')+'</div>'
-   +'<p>Выберите ячейку, затем навык ниже и нажмите «Надеть». Книги знаний падают с монстров и боссов, чем дальше этап, тем больше. Навыки и книги остаются после перерождения.</p></div>';
+   +'<div class="skgrid">'+S.eqSk.map((k,i)=>'<button class="skt worn'+(k===skSel?' sel':'')+'" data-a="skslot:'+i+'" style="--rc:'+RAR[SK[k].r].c+'" aria-label="Ячейка '+(i+1)+': '+SK[k].n+'"><i class="skb">'+skIco(k)+'<b class="num">'+S.sk[k]+'</b></i><span>'+SK[k].s+'</span></button>').join('')+'</div>'
+   +'<p>Выберите навык ниже и нажмите номер ячейки, в которую его надеть. Книги знаний падают с монстров и боссов, чем дальше этап, тем больше. Навыки и книги остаются после перерождения.</p></div>';
   for(let r=0;r<8;r++){
     const ks=SKEYS.filter(k=>SK[k].r===r);
     h+='<div class="card skrank" style="--rc:'+RAR[r].c+'"><div class="hdr"><h3 class="rar">'+RAR[r].n+'</h3>'+(ks.some(k=>!S.sk[k])?'<span class="s">Открытие: '+near(SK_OPEN[r])+' золота</span>':'')+'</div><div class="skgrid">'
@@ -2164,7 +2166,7 @@ function paneSkills(){
         const c=bookCost(k,l);let n=0,sum=0;while(l+n<SK_MAX&&sum+bookCost(k,l+n)<=S.books){sum+=bookCost(k,l+n);n++;}
         h+=mx?'<span class="s">Максимальный уровень</span>':'<button class="btn pri num" data-a="skup:'+k+':1" '+(n?'':'disabled')+'>Улучшить<small>'+fmt(c)+' '+ru(c,['книга','книги','книг'])+'</small></button>'
          +'<button class="btn num" data-a="skup:'+k+':100" '+(n>1?'':'disabled')+'>Макс'+(n>1?' +'+n:'')+'<small>'+fmt(n>1?sum:c)+' кн.</small></button>';
-        h+='<button class="btn" data-a="skwear:'+k+'" '+(w===skSlot?'disabled':'')+'>'+(w===skSlot?'Надет':'Надеть')+'<small>ячейка '+(skSlot+1)+'</small></button>';
+        h+='</div><div class="s wearcap">Надеть в ячейку</div><div class="skwear">'+S.eqSk.map((q,i)=>'<button class="btn'+(i===w?' on':'')+'" data-a="skwear:'+k+':'+i+'" '+(i===w?'disabled':'')+' aria-label="Ячейка '+(i+1)+', сейчас '+SK[q].n+'">'+(i+1)+'<small>'+(i===w?'надет':SK[q].s)+'</small></button>').join('');
       }
       h+='</div></div>';
     }
@@ -2314,11 +2316,11 @@ $('panel').addEventListener('click',e=>{
       if(!reduce.matches)$('panel').querySelector('[data-a="up:'+x+'"]')?.closest('.row').animate([{backgroundColor:'#dbab564a'},{backgroundColor:'transparent'}],360);
       return;
     case 'enh':enhance(x);break;
-    case 'skslot':skSlot=+x;skSel=S.eqSk[skSlot];break;
+    case 'skslot':skSel=S.eqSk[+x];break;
     case 'skpick':skSel=x;break;
     case 'skopen':openSk(x);break;
     case 'skup':upSk(x,+y);break;
-    case 'skwear':wearSk(x,skSlot);break;
+    case 'skwear':wearSk(x,+y);break;
     case 'chest':openChest(+x,+y);break;
     case 'fslot':forgeSlot=x;break;
     case 'forge':forge(+x,forgeSlot,+y);break;
