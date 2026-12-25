@@ -433,6 +433,7 @@ textarea{width:100%;min-height:80px;font:13px monospace;user-select:text;-webkit
 .odds{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr));gap:0 18px;margin:8px 0 10px}.odds>div{display:flex;align-items:center;gap:10px;padding:6px 2px;border-bottom:1px solid #ffffff12;font-size:14px}.odds .ico{font-size:27px}.odds span:not([style]){flex:1;min-width:0;text-align:left}.odds small{display:block;color:var(--muted);font-size:12px}.odds .top{color:#ffd98a}
 .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#eb3442;box-shadow:0 0 0 1px #ffc980}
 #modal .prizeBox{align-items:center;text-align:center}.prizeIco{display:grid;place-items:center;width:128px;height:128px;border-radius:50%;background:radial-gradient(color-mix(in srgb,var(--rc) 45%,transparent),transparent 70%);animation:openpop .45s}.prizeIco .ico{font-size:92px}.prV{font-size:26px;color:#ffe3a6}.prizeBox .btn{width:100%}
+.giftList{display:grid;width:100%}.giftList>div{display:flex;align-items:center;gap:10px;padding:7px 2px;border-bottom:1px solid #ffffff12;text-align:left}.giftList span{flex:1;min-width:0}.giftList .ico{font-size:30px}.giftList b{color:#ffe3a6;font-size:18px}.giftBox p{margin:0}
 .arkList{display:grid;font-size:13px}.arkList>div{display:grid;grid-template-columns:1fr auto 52px;gap:8px;align-items:center;padding:3px 2px;border-bottom:1px solid #ffffff10}.arkList span{display:flex;align-items:center;gap:8px;color:var(--rc)}.arkList span .ico{font-size:23px}.arkList i{font-style:normal;color:var(--muted);font-size:12px}.arkList>div>b{text-align:right}.arkList .cap{color:var(--muted);font-size:11px}.arkList .cap b{font-weight:400}.arkBox p{margin:0;font-style:italic;color:#c9bda6;font-size:13px}
 #modal .arkShow{align-items:center;text-align:center;overflow:hidden;gap:8px;background:radial-gradient(circle at 50% 38%,#1b2350,#080a16 70%) padding-box,var(--rim) border-box}#arkCv{width:min(100%,360px,56dvh);aspect-ratio:1;flex:none;cursor:pointer}.arkRes{min-height:84px;opacity:0;transform:translateY(8px)}.arkRes h2{font-size:23px}.arkRes .rar{font-weight:700}.arkRes p{margin:4px 0 0}.arkBtns{display:grid;gap:8px;width:100%;min-height:92px;align-content:end;opacity:0}.arkRes.in,.arkBtns.in{opacity:1;transform:none;transition:opacity .35s,transform .35s}
 .wgCap{font-size:12px;color:#deb77b}.wgGrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}.wgGrid button{display:grid;justify-items:center;gap:1px;padding:3px 0 5px;min-width:0;color:var(--rc);background:#0b0f18;border:1px solid var(--rc);border-radius:4px;font:600 10px/1.1 var(--body);cursor:pointer}.wgGrid img{width:min(100%,46px)}.wgGrid .on{box-shadow:0 0 0 2px var(--rc);background:#1d2438;cursor:default}.wgGrid .no{border-color:#333845;color:#7d8493;cursor:default}.wgGrid .no img{filter:grayscale(1) brightness(.35)}
@@ -738,7 +739,7 @@ function newId(){
 const NICK0='Берсерк',NICK_MAX=16;
 const cleanNick=x=>String(x).replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2060-\u2069<>]/g,'').replace(/\s+/g,' ').trim().slice(0,NICK_MAX)||NICK0;
 const esc=x=>String(x).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-function fresh(){return{v:1,me:{nick:NICK0,id:newId(),icon:0,frame:0,title:'',seen:[],own:null},t:Date.now(),gold:0,souls:0,stage:1,maxStage:1,best:1,kill:0,
+function fresh(){return{v:1,me:{nick:NICK0,id:newId(),icon:0,frame:0,title:'',seen:[],own:null,gifts:[]},t:Date.now(),gold:0,souls:0,stage:1,maxStage:1,best:1,kill:0,
   up:{atk:0,hp:0,def:0,crit:0,dodge:0,spd:0,gold:0},sk:Object.fromEntries(SKEYS.map(k=>[k,SK_START.includes(k)?1:0])),eqSk:[...SK_START],books:0,gems:0,arks:0,wg:[],wheel:{day:'',pend:-1},
   enh:Object.fromEntries(SLOTS.map(k=>[k,0])),eq:Object.fromEntries(SLOTS.map(k=>[k,null])),
   inv:[],buffs:{gold:0,atk:0,xp:0},meta:{off:0,bag:0},char:{lv:1,xp:0,pts:{atk:0,hp:0,def:0,crit:0,dodge:0,spd:0,gold:0}},
@@ -798,7 +799,7 @@ function migrate(s){
     if(!Array.isArray(m.own))m.own=['f'+m.frame,'i'+m.icon]; /* что выбрали до появления замков, остаётся */
     m.own=[...new Set(m.own.filter(x=>typeof x==='string'&&/^[fi]\d+$/.test(x)))];
     if(!/^BRS-[0-9A-Z]{4}-[0-9A-Z]{4}$/.test(m.id))m.id=newId();
-    m.seen=m.seen.filter(x=>typeof x==='string');if(!TITLE[m.title])m.title='';
+    m.seen=m.seen.filter(x=>typeof x==='string');m.gifts=m.gifts.filter(x=>typeof x==='string');if(!TITLE[m.title])m.title='';
     const had=s.stats.items;s.stats.items=RAR.map((_,r)=>Math.max(0,Math.floor(+had[r]||0)));
     if(!s.stats.items.some(x=>x)){for(const x of s.inv)s.stats.items[x.r]+=x.n;for(const sl of SLOTS)if(s.eq[sl])s.stats.items[s.eq[sl].r]++;}
   }
@@ -2702,6 +2703,42 @@ function runArk(force){
 const wingGrid=()=>'<div class="wgCap">Коллекция: '+S.wg.length+' из '+RAR.length+'</div><div class="wgGrid">'+RAR.map((q,r)=>{const has=S.wg.includes(r),on=eqRank('wings')===r;
   return '<button data-wg="'+r+'" style="--rc:'+q.c+'" class="'+(on?'on':has?'':'no')+'" '+(has&&!on?'':'disabled')+' aria-label="'+q.n+(on?', надеты':has?', надеть':', нет')+'"><img alt="" src="'+wingPic(r)+'"><span>'+(RAR_S[r]||q.n)+'</span></button>';}).join('')+'</div>';
 
+/* ============ подарки по ID ============
+   Список лежит рядом с игрой в файле gifts.json, игра читает его при входе и раз в 10 минут.
+   no - номер подарка (не повторять), to - ID персонажа, список ID или "all", until - последний день (не обязательно). */
+const GIFT_RES={gems:['Алмазы','gem'],books:['Книги знаний','t_skills'],souls:['Души','souls'],gold:['Золото','gold'],arks:[ARK_N,'ark']};
+let giftBox=[],giftOff=false; /* giftOff: окно закрыли, не забрав, - покажем при следующем входе */
+const giftSum=(g,k)=>{const n=Math.floor(+g[k]);return Number.isFinite(n)&&n>0?n:0;};
+function giftOk(g){
+  if(!g||typeof g!=='object'||g.no==null||S.me.gifts.includes(String(g.no)))return false;
+  const to=(Array.isArray(g.to)?g.to:[g.to]).map(x=>String(x).trim().toUpperCase());
+  if(!to.includes('ALL')&&!to.includes(S.me.id))return false;
+  if(g.until){const [y,m,d]=String(g.until).split('-').map(Number);if(!(Date.now()<new Date(y,m-1,d+1).getTime()))return false;}
+  return Object.keys(GIFT_RES).some(k=>giftSum(g,k));
+}
+async function loadGifts(){
+  try{
+    const q=await fetch('gifts.json',{cache:'no-store'});if(!q.ok)return;
+    const list=JSON.parse((await q.text()).replace(/^\uFEFF/,'').replace(/,(\s*[\]}])/g,'$1')); /* лишняя запятая в конце не мешает */
+    giftBox=Array.isArray(list)?list:[];
+  }catch(e){} /* нет сети или файла: подарков просто нет */
+}
+function takeGift(g){
+  if(!giftOk(g))return false;
+  S.me.gifts.push(String(g.no));for(const k in GIFT_RES)S[k]+=giftSum(g,k);
+  recalc();save();hud();return true;
+}
+function checkGifts(){
+  if(giftOff||spin||!$('modal').hidden)return;
+  const g=giftBox.find(giftOk);if(!g)return;
+  const m=$('modal'),b=$('modalBox');b.className='box prizeBox giftBox';
+  b.innerHTML='<div class="s">Вам подарок</div><div class="prizeIco" style="--rc:#6fb1ff">'+ico(Object.values(GIFT_RES)[Object.keys(GIFT_RES).findIndex(k=>giftSum(g,k))][1])+'</div>'+(g.text?'<p>'+esc(String(g.text).slice(0,300))+'</p>':'')
+    +'<div class="giftList">'+Object.keys(GIFT_RES).filter(k=>giftSum(g,k)).map(k=>'<div>'+ico(GIFT_RES[k][1])+'<span>'+GIFT_RES[k][0]+'</span><b class="num">+'+(giftSum(g,k)<1e9?num(giftSum(g,k)):fmt(giftSum(g,k)))+'</b></div>').join('')+'</div><button class="btn pri" id="giftGo">Забрать</button>';
+  m.hidden=false;m.onclick=e=>{if(e.target===m){giftOff=true;closeItem();}};
+  $('giftGo').onclick=()=>{takeGift(g);closeItem();};
+}
+loadGifts();setInterval(loadGifts,6e5);
+
 /* ============ колесо фортуны ============ */
 const SPIN_COST=100,SPIN_MS=5200;
 /* p - шанс в процентах; get выдаёт приз. Золото считается от силы героя, книги - от лучшего этапа */
@@ -3039,7 +3076,7 @@ $('panel').addEventListener('click',e=>{
       }catch(err){toast('Код не подошёл. Проверьте, что он скопирован целиком.','#c4414a');return;}
       break;}
     case 'reset':
-      if(confirmKey==='reset'){confirmKey='';{const me=S.me;S=fresh();Object.assign(S.me,{nick:me.nick,id:me.id,icon:me.icon,frame:me.frame,own:[...new Set([...(me.own||[]),'f'+me.frame,'i'+me.icon])]});}resetFight();lastForge='';save();toast('Новая игра');}
+      if(confirmKey==='reset'){confirmKey='';{const me=S.me;S=fresh();Object.assign(S.me,{nick:me.nick,id:me.id,icon:me.icon,frame:me.frame,gifts:me.gifts,own:[...new Set([...(me.own||[]),'f'+me.frame,'i'+me.icon])]});}resetFight();lastForge='';save();toast('Новая игра');}
       else{confirmKey='reset';confirmT=Date.now()+4000;}
       break;
   }
@@ -3066,7 +3103,7 @@ function frame(now){
   lastDraw=now;
   if(now-lastHud>=50){hud();lastHud=now;}
   if(confirmKey&&Date.now()>confirmT){confirmKey='';renderPanel(true);}
-  if(now-lastPanel>1000&&!pressing){lastPanel=now;checkTitles();if(wingsNew&&$('modal').hidden){wingsNew=false;tellWings();} /* ждём, пока закроют окно «пока вас не было» */renderPanel(false);
+  if(now-lastPanel>1000&&!pressing){lastPanel=now;checkTitles();checkGifts();if(wingsNew&&$('modal').hidden){wingsNew=false;tellWings();} /* ждём, пока закроют окно «пока вас не было» */renderPanel(false);
     for(const b of document.querySelectorAll('#modal:not([hidden]) [data-cost]'))b.disabled=S.gold<+b.dataset.cost;}
   if(now-lastSave>5000){lastSave=now;save();}
   drawPortrait(now); /* после панели, иначе холст мигнёт при её обновлении */
