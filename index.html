@@ -772,7 +772,7 @@ function fresh(){return{v:1,me:{nick:NICK0,id:newId(),icon:0,frame:0,title:'',se
   up:{atk:0,hp:0,def:0,crit:0,dodge:0,spd:0,gold:0},sk:Object.fromEntries(SKEYS.map(k=>[k,SK_START.includes(k)?1:0])),eqSk:[...SK_START],skr:Object.fromEntries(SKEYS.map(k=>[k,0])),seal:0,shard:0,heart:0,star:Object.fromEntries(SLOTS.map(k=>[k,0])),books:0,gems:0,arks:0,wg:[],keyK:0,keyS:0,stW:0,stA:0,stJ:0,caves:{day:'',best:{g:0,k:0,s:0},used:{g:0,k:0,s:0},sl:0},sock:Object.fromEntries(SLOTS.map(k=>[k,0])),wheel:{day:'',pend:-1},
   enh:Object.fromEntries(SLOTS.map(k=>[k,0])),eq:Object.fromEntries(SLOTS.map(k=>[k,null])),
   inv:[],buffs:{gold:0,atk:0,xp:0,xp2:0},meta:{off:0,bag:0},char:{lv:1,xp:0,pts:{atk:0,hp:0,def:0,crit:0,dodge:0,spd:0,gold:0}},
-  set:{bagBy:'rar',bagDir:-1,autoEquip:true,autoBoss:true,buy:1,speed:1,autoSk:Object.fromEntries(SKEYS.map(k=>[k,true]))},rate:{gold:0,kills:0,xp:0},
+  set:{bagBy:'rar',bagDir:-1,autoEquip:true,autoBoss:true,caveAuto:false,buy:1,speed:1,autoSk:Object.fromEntries(SKEYS.map(k=>[k,true]))},rate:{gold:0,kills:0,xp:0},
   stats:{items:RAR.map(()=>0),kills:0,gold:0,rebirths:0,bosses:0,deaths:0}}}
 function merge(base,src){
   if(!src||typeof src!=='object')return base;
@@ -2410,7 +2410,7 @@ function hud(){
   const a=areaOf(S.stage);
   setT('stName',CV?CAVES[CV.c].n:a.name);
   setT('stSub',CV?'Уровень '+CV.l:'Этап '+S.stage);
-  {const k=(CV?1:0)+':'+(caveOpen()?Object.keys(CAVES).some(c=>caveFree(c)>0)?2:1:0);if(hudCache.cave!==k){hudCache.cave=k;$('autoBtn').hidden=!!CV;const q=$('caveBtn');q.innerHTML=CV?'Выйти':ico('t_caves')+'<span>Пещеры</span>'+(k[2]==='2'?'<i class="dot"></i>':'');q.setAttribute('aria-label',CV?'Выйти из пещеры':'Пещеры');}}
+  {const k=(CV?1:0)+':'+(caveOpen()?Object.keys(CAVES).some(c=>caveFree(c)>0)?2:1:0);if(hudCache.cave!==k){hudCache.cave=k;{const a=$('autoBtn');a.innerHTML=CV?'<span class="b">Авто</span>':'<span class="b"><span class="w">Авто-</span>босс</span>';a.setAttribute('aria-label',CV?'Автопрохождение пещеры':'Авто-босс');}const q=$('caveBtn');q.innerHTML=CV?'Выйти':ico('t_caves')+'<span>Пещеры</span>'+(k[2]==='2'?'<i class="dot"></i>':'');q.setAttribute('aria-label',CV?'Выйти из пещеры':'Пещеры');}}
   if(hudCache.record!==S.maxStage){
     hudCache.record=S.maxStage;
     $('stSub').title='Рекорд за забег · '+S.maxStage;
@@ -2434,7 +2434,7 @@ function hud(){
   }
   const w=(p*100).toFixed(1)+'%';if(hudCache.pf!==w){hudCache.pf=w;$('progFill').style.width=w;}
   $('progFill').style.background=E.boss&&E.state==='fight'?'linear-gradient(90deg,#5a1a22,#c4414a)':'';
-  const ab=$('autoBtn');if(ab.getAttribute('aria-pressed')!==String(S.set.autoBoss))ab.setAttribute('aria-pressed',String(S.set.autoBoss));ab.classList.toggle('on',S.set.autoBoss);
+  const ab=$('autoBtn'),av=CV?S.set.caveAuto:S.set.autoBoss;if(ab.getAttribute('aria-pressed')!==String(av))ab.setAttribute('aria-pressed',String(av));ab.classList.toggle('on',av);
   const pb=$('pauseBtn');if(pb.getAttribute('aria-pressed')!==String(paused)){pb.setAttribute('aria-pressed',String(paused));pb.innerHTML=paused?PLAY_I:PAUSE_I;pb.setAttribute('aria-label',paused?'Продолжить':'Пауза');pb.classList.toggle('on',paused);$('pauseMsg').hidden=!paused;}
   const sb=$('speedBtn'),sv=S.set.speed||1;setT('speedValue','×'+sv);sb.classList.toggle('on',sv>1);
   document.querySelector('#tabs [data-tab="char"]').classList.toggle('badge',freePts()>0);
@@ -2934,9 +2934,11 @@ let caveSel={g:0,k:0,s:0}; /* caveSel - выбранный уровень (0 - �
 const caveTop=c=>Math.min(CAVE_MAX,S.caves.best[c]+1);
 const caveLvl=c=>Math.min(caveTop(c),caveSel[c]||CAVE_MAX);
 const lootTxt=(r,n)=>r.n+' +'+num(n);
-function enterCave(c,l){
+/* автопрохождение: после победы сразу следующий уровень; caveRun копит итоги похода для общего окна */
+let caveRun=null;
+function enterCave(c,l,auto){
   if(!caveOpen()||l<1||l>caveTop(c)||cavePass(c)<1)return false;
-  resetFight();CV={c,l,realm:CAVES[c].realm,over:false};paused=false;caveSel[c]=l;setTab(null);hud();return true;
+  resetFight();CV={c,l,realm:CAVES[c].realm,over:false};paused=false;caveSel[c]=l;if(!auto){caveRun=null;setTab(null);}hud();return true;
 }
 function spawnCave(){
   const r=CV.realm;bossCalled=false;
@@ -2952,7 +2954,13 @@ function caveEnd(won,msg){
   if(won&&caveSpend(c)){
     r=caveLoot(c,l);first=l>S.caves.best[c];if(first){S.caves.best[c]=l;r.v*=2;}
     S[r.k]+=r.v;seal=first?firstSeals(S):rollSeal(c,l);star=rollStar(l);caveSel[c]=0;save();
-  }
+    if(S.set.caveAuto||caveRun){
+      const q=caveRun||(caveRun={from:l,n:0,got:{}}),add=(k,n,v,ic)=>{(q.got[k]||(q.got[k]={n,v:0,ico:ic})).v+=v;};
+      q.n++;add(r.k,r.n,r.v,r.ico);if(seal)add('seal','Печать древних',seal,'seal');if(star){const d=starDrop(l);add(d.k,d.n,star,d.k);}
+      if(S.set.caveAuto&&l<CAVE_MAX&&cavePass(c)>0&&enterCave(c,l+1,true)){toast('Уровень '+l+': '+lootTxt(r,r.v),CAVES[c].c);if(star)toast(starDrop(l).n+'!',starDrop(l).c);if(seal)toast('Печать древних!','#ffd98a');return;}
+      return caveSum(c,l,l>=CAVE_MAX?'Пройден последний уровень пещеры.':cavePass(c)>0?'Автопрохождение выключено.':'Проходы закончились.');
+    }
+  }else if(caveRun)return caveSum(c,l-1,msg+'. Уровень '+l+' пока не по силам. За него проход не потрачен.');
   const m=$('modal'),b=$('modalBox'),can=cavePass(c)>0,next=Math.min(CAVE_MAX,l+1);
   b.className='box prizeBox';
   b.innerHTML='<div class="s">'+CAVES[c].n+' · уровень '+l+'</div>'+(r?'<div class="prizeIco" style="--rc:'+CAVES[c].c+'">'+ico(r.ico)+'</div><h2>Победа!</h2><b class="num prV">'+lootTxt(r,r.v)+'</b>'+(seal?'<div class="sealGot">'+ico('seal')+'<b>Печать древних!</b></div>':'')+(star?'<div class="sealGot" style="color:'+starDrop(l).c+'">'+ico(starDrop(l).k)+'<b>'+starDrop(l).n+'!</b></div>':'')+(first?'<p>Первое прохождение: награда удвоена.</p>':'')
@@ -2963,7 +2971,18 @@ function caveEnd(won,msg){
   $('itClose').onclick=()=>{out();setTab('caves');};m.onclick=e=>{if(e.target===m)$('itClose').onclick();};
   if(can)$('cvGo').onclick=()=>{out();if(!enterCave(c,r?next:l))setTab('caves');};
 }
-function leaveCave(){if(!CV||CV.over)return;resetFight();setTab('caves');}
+/* окно с итогами автопрохождения; to - последний пройденный уровень */
+function caveSum(c,to,why){
+  const q=caveRun,m=$('modal'),b=$('modalBox'),can=cavePass(c)>0&&to<CAVE_MAX;caveRun=null;
+  b.className='box prizeBox';
+  b.innerHTML='<div class="s">'+CAVES[c].n+'</div><h2>'+(q.n>1?'Пройдены уровни '+q.from+'–'+to:'Пройден уровень '+to)+'</h2><div class="giftList">'+Object.values(q.got).map(g=>'<div>'+ico(g.ico)+'<span>'+g.n+'</span><b class="num">+'+num(g.v)+'</b></div>').join('')+'</div><p>'+why+'</p>'
+    +(can?'<button class="btn" id="cvGo">Продолжить с уровня '+(to+1)+'</button>':'')+'<button class="btn pri" id="itClose">К пещерам</button>';
+  m.hidden=false;
+  const out=()=>{m.hidden=true;m.onclick=null;b.className='box';resetFight();};
+  $('itClose').onclick=()=>{out();setTab('caves');};m.onclick=e=>{if(e.target===m)$('itClose').onclick();};
+  if(can)$('cvGo').onclick=()=>{out();if(!enterCave(c,to+1))setTab('caves');};
+}
+function leaveCave(){if(!CV||CV.over)return;if(caveRun){CV.over=true;act={};return caveSum(CV.c,CV.l-1,'Вы вышли из пещеры. За неоконченный бой проход не потрачен.');}resetFight();setTab('caves');}
 function sweepCave(c,l,n){
   if(!caveOpen()||l<1||l>S.caves.best[c])return 0;
   let k=0,seal=0,star=0,r=caveLoot(c,l);while(k<n&&caveSpend(c)){S[r.k]+=r.v;seal+=rollSeal(c,l);star+=rollStar(l);k++;}
@@ -2975,7 +2994,7 @@ function buyKey(c,n){
 }
 function paneCaves(){
   if(!caveOpen())return '<div class="card caveLock">'+ico('lock')+'<h3>Пещеры закрыты</h3><p>Они откроются навсегда, когда вы дойдёте до 15 этапа и один раз переродитесь.</p><div class="stats num" style="grid-template-columns:1fr"><div><span>Лучший этап</span><b>'+S.best+' / 15</b></div><div><span>Перерождения</span><b>'+S.stats.rebirths+' / 1</b></div></div></div>';
-  return Object.keys(CAVES).map(c=>{
+  return '<div class="card"><label class="chk"><input type="checkbox" data-a="caveAuto" '+(S.set.caveAuto?'checked':'')+'> Автопрохождение</label><p>После победы герой сам идёт на следующий уровень, пока не кончатся проходы и ключи, пока не проиграет или пока вы не выйдете.</p></div>'+Object.keys(CAVES).map(c=>{
     const q=CAVES[c],best=S.caves.best[c],l=caveLvl(c),top=caveTop(c),r=caveLoot(c,l),first=l>best,fr=caveFree(c),ps=cavePass(c),keys=q.key?S[q.key]:0;
     const st=(d,t,dis)=>'<button class="btn" data-a="cvsel:'+c+':'+d+'" '+(dis?'disabled':'')+'>'+t+'</button>';
     return '<div class="card cave" style="--rc:'+q.c+'"><div class="caveArt r'+q.realm+'"><h3>'+q.n+'</h3><span>Пройдено '+best+' из '+CAVE_MAX+'</span></div>'
@@ -3417,7 +3436,7 @@ $('skillbar').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;const k=b.dataset.sk;
   cast(k);hud();
 });
-$('autoBtn').addEventListener('click',()=>{S.set.autoBoss=!S.set.autoBoss;hud();});
+$('autoBtn').addEventListener('click',()=>{if(CV){S.set.caveAuto=!S.set.caveAuto;toast(S.set.caveAuto?'Автопрохождение включено':'Автопрохождение выключено: этот уровень последний');save();}else S.set.autoBoss=!S.set.autoBoss;hud();});
 $('pauseBtn').addEventListener('click',()=>{paused=!paused;hud();});
 $('speedBtn').addEventListener('click',()=>{const c=S.set.speed||1;S.set.speed=c===1?1.5:c===1.5?2:1;hud();});
 $('caveBtn').addEventListener('click',()=>{if(CV)leaveCave();else setTab('caves');});
@@ -3425,6 +3444,7 @@ $('bossBtn').addEventListener('click',()=>{bossCalled=true;hud();});
 $('panel').addEventListener('keydown',e=>{if(e.target.id==='nickIn'){e.stopPropagation();if(e.key==='Enter'||e.key==='Escape')e.target.blur();}});
 $('panel').addEventListener('change',e=>{
   if(e.target.id==='nickIn'){saveNick();return;}
+  if(e.target.dataset&&e.target.dataset.a==='caveAuto'){S.set.caveAuto=e.target.checked;save();return;}
   if(e.target.dataset&&e.target.dataset.a==='autoEquip'){S.set.autoEquip=e.target.checked;if(S.set.autoEquip){equipBest();renderPanel(true);}}
 });
 $('panel').addEventListener('click',e=>{
