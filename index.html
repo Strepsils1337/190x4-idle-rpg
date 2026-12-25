@@ -421,10 +421,14 @@ textarea{width:100%;min-height:80px;font:13px monospace;user-select:text;-webkit
 .ddList button{min-height:40px;padding:8px 10px;text-align:left;color:var(--fg);background:none;border:0;border-radius:3px;font:inherit;cursor:pointer}.ddList button.on{color:#ffe0a0;background:#76401b66}.ddList button:hover{background:#ffffff14}
 @media(max-width:365px){.baghdr{gap:7px}.baghdr h3{font-size:15px}.ddBtn{min-width:0;padding-inline:8px}}
 .bagcard p{margin-top:9px}
+.bagTabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.bagTabs .btn{min-height:40px;font-size:14px;padding-inline:4px}
+.rcell{display:grid;gap:4px;min-width:0;padding:0;border:0;background:none;color:var(--fg);font:500 12px/1.2 var(--body);cursor:pointer}.rcell .cell{display:block}.rcell .cap{text-align:center;color:#d8cdb8}.rcell .zero .ico{opacity:.45;filter:grayscale(.6)}
+.resTxt{display:grid;gap:3px;font-size:14px}.resTxt b{color:#deb77b;font-size:12px}.resTxt p{margin:0 0 7px}
 .itBox{gap:12px}.itHead{display:flex;align-items:center;gap:13px}.itHead .icb{width:72px;height:72px;border:2px solid var(--rc);box-shadow:0 0 16px color-mix(in srgb,var(--rc) 45%,transparent)}.itHead .icb .ico{font-size:58px}.itHead h2{font-size:20px;line-height:1.15}.itHead .rar{color:var(--rc);font-weight:600;margin-top:2px}
 .itStats{display:grid;gap:1px;font-size:14px}.itStats>div{display:grid;grid-template-columns:1.35fr 1fr 1fr;gap:6px;align-items:center;padding:6px 2px;border-bottom:1px solid #ffffff12}.itStats>div>:not(:first-child){text-align:right}.itStats .cap{font-size:11px;color:var(--muted)}.itStats small{display:block;font-size:11px;color:var(--muted)}.itStats .up,.bagcard .up{color:#7fe08a}.itStats .dn,.bagcard .dn{color:#f08a80}
 .itEnh{display:grid;gap:7px}.itEnh .xp,.dollTop .xp{height:9px;width:100%}.itSell{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:7px}.mxd{text-align:center}
-@media(min-width:560px) and (orientation:portrait){.bag{grid-template-columns:repeat(10,minmax(0,1fr))}.cell .icb .ico{font-size:34px}.cell em{font-size:8px}}
+@media(min-width:560px){.bag{grid-template-columns:repeat(10,minmax(0,1fr))}.cell .icb .ico{font-size:clamp(34px,4.6vw,52px)}.cell em{font-size:8px}}
+@media(max-width:365px){.bagTabs .btn{font-size:12px;letter-spacing:-.02em}.res .cnt{font-size:11px;right:1px}}
 @media(max-width:560px),(max-height:560px){.ds{width:58px;font-size:10px}.ds .icb{width:48px;height:48px}.ds .icb .ico{font-size:39px}.ds>b{font-size:11px;top:-5px}.dollTop{left:12px;top:8px;gap:4px;width:44%}.dollTop .rank{font-size:15px}.dollTop .xpLine{font-size:11px}.dollBtn{top:7px;right:9px;min-height:32px;padding:4px 9px;font-size:12px}
  #tabs button{letter-spacing:-.02em}#tabs button span{font-size:min(2.55vw,11px)}}
 @media(max-width:365px){.cell em,.dollTop .xpLine{display:none}.dollTop{width:36%}}
@@ -2210,7 +2214,7 @@ function mountSkills(){
 function paneHeading(t){
   if(t==='char'&&charView==='hero')return '';
   if(t==='char')return '<div class="pagehead back"><button class="btn" data-a="charview:hero" aria-label="Назад на вкладку Герой">‹ Назад</button><h2>Характеристики</h2></div>';
-  const name={me:'Персонаж',hero:'Улучшения',forge:'Кузница',gear:'Сумка',skills:'Боевые навыки',shop:'Лавка',souls:'Души'}[t];
+  const name={me:'Персонаж',hero:'Улучшения',forge:'Кузница',gear:'Инвентарь',skills:'Боевые навыки',shop:'Лавка',souls:'Души'}[t];
   return '<div class="pagehead">'+ico(t==='hero'?'atk':t==='me'?'t_hero':'t_'+t)+'<h2>'+name+'</h2></div>';
 }
 // Cache a mip level of the atlas to avoid resampling tiny highlights on every paint.
@@ -2416,8 +2420,32 @@ function sellItem(sl,r,all){
 }
 /* сумка сеткой: ёмкость кратна 10, поэтому 5 (на широкой панели 10) столбцов всегда дают полные ряды */
 const BAG_SORT=[['rar',-1,'Редкость ↓'],['rar',1,'Редкость ↑'],['type',1,'Тип ↑'],['type',-1,'Тип ↓']];
+/* ресурсы инвентаря: новый материал достаточно добавить сюда. go - вкладка, где его тратят */
+const BAG_RES=[
+  {k:'gold',n:'Золото',f:'Золото',ico:'gold',c:'#e6b94f',from:'Выпадает с монстров и боссов, выручается за проданные вещи.',use:'Улучшения, навыки, заточка, сундуки и ковка.',go:['hero','К улучшениям']},
+  {k:'books',n:'Книги',f:'Книги знаний',ico:'t_skills',c:'#7fb4ff',from:'Иногда выпадают с монстров, с боссов всегда.',use:'Повышение уровня навыков.',go:['skills','К навыкам']},
+  {k:'souls',n:'Души',f:'Души',ico:'souls',c:'#4fd6c4',from:'Даются за перерождение, начиная с 15 этапа.',use:'Каждая душа усиливает героя, тратить их не нужно.',go:['souls','К душам']},
+  {k:'gems',n:'Алмазы',f:'Алмазы',ico:'gem',c:'#6fa8ff',from:'Пока нигде: способ получения появится позже.',use:'Пока негде.'}
+];
+let bagTab='all';
+const BAG_TABS=[['all','Всё'],['gear','Снаряжение'],['res','Ресурсы']];
+function resCard(){
+  return '<div class="card bagcard"><h3>Ресурсы и материалы</h3><div class="bag res">'+BAG_RES.map(x=>'<button class="rcell" data-a="resinfo:'+x.k+'" style="--rc:'+x.c+'" aria-label="'+x.f+': '+fmt(S[x.k])+'"><span class="cell full'+(S[x.k]>0?'':' zero')+'"><span class="icb">'+ico(x.ico)+'<i class="cnt num">'+fmt(S[x.k])+'</i></span></span><span class="cap">'+x.n+'</span></button>').join('')+'</div></div>';
+}
+function showRes(k){
+  const x=BAG_RES.find(q=>q.k===k),m=$('modal'),b=$('modalBox');if(!x)return;
+  b.className='box itBox';b.innerHTML='<div class="itHead" style="--rc:'+x.c+'"><div class="icb">'+ico(x.ico)+'</div><div><h2>'+x.f+'</h2><div class="s">У вас сейчас</div><b class="num">'+fmt(S[k])+'</b></div></div>'
+    +'<div class="resTxt"><b>Где взять</b><p>'+x.from+'</p><b>На что тратить</b><p>'+x.use+'</p></div>'
+    +(x.go?'<button class="btn pri" id="resGo">'+x.go[1]+'</button>':'')+'<button class="btn" id="itClose">Закрыть</button>';m.hidden=false;
+  $('itClose').onclick=closeItem;m.onclick=e=>{if(e.target===m)closeItem();};
+  if(x.go)$('resGo').onclick=()=>{closeItem();setTab(x.go[0]);};
+}
 let bagMenu=false; /* список рисуем сами: системный закрывался бы при каждом обновлении сумки */
 function paneGear(){
+  return '<div class="seg bagTabs" role="group" aria-label="Разделы инвентаря">'+BAG_TABS.map(([k,n])=>'<button class="btn'+(bagTab===k?' on':'')+'" aria-pressed="'+(bagTab===k)+'" data-a="bagtab:'+k+'">'+n+'</button>').join('')+'</div>'
+    +(bagTab!=='gear'?resCard():'')+(bagTab!=='res'?gearCards():'');
+}
+function gearCards(){
   const cap=bagCap(),total=Math.max(cap,Math.ceil(S.inv.length/5)*5);
   /* внутри одного типа первыми идут редкие, внутри одной редкости - порядок типов */
   const type=S.set.bagBy==='type',dir=S.set.bagDir<0?-1:1,ti=x=>SLOTS.indexOf(x.slot),worn=x=>eqRank(weakSlot(x.slot));
@@ -2427,7 +2455,7 @@ function paneGear(){
     +(bagMenu?'<div class="ddList" role="menu">'+BAG_SORT.map(x=>'<button role="menuitemradio" aria-checked="'+(x===cur)+'" class="'+(x===cur?'on':'')+'" data-a="bagsort:'+x[0]+':'+x[1]+'">'+x[2]+'</button>').join('')+'</div>':'')+'</div>';
   const junk=S.inv.filter(s=>canSell(s)&&s.r<=worn(s));
   let jg=0,jn=0;for(const s of junk){jg+=sellPrice(s)*s.n;jn+=s.n;}
-  let h='<div class="card bagcard"><div class="hdr baghdr"><h3>Ячейки</h3><b class="num'+(S.inv.length>=cap?' dn':'')+'">'+S.inv.length+' / '+cap+'</b>'+menu+'</div><div class="bag">';
+  let h='<div class="card bagcard"><div class="hdr baghdr"><h3>Снаряжение</h3><b class="num'+(S.inv.length>=cap?' dn':'')+'">'+S.inv.length+' / '+cap+'</b>'+menu+'</div><div class="bag">';
   for(let i=0;i<total;i++){
     const s=list[i];
     if(!s){h+='<span class="cell"></span>';continue;}
@@ -2738,6 +2766,8 @@ $('panel').addEventListener('click',e=>{
     case 'titles':{const f=freshTitles()[0];if(f)tGroup=f.g;else if(myTitle())tGroup=myTitle().g;showTitles();return;}
     case 'copyid':{const ok=()=>toast('ID скопирован'),no=()=>{const g=getSelection(),n=el.previousElementSibling;g.selectAllChildren(n);toast('Скопируйте выделенный ID');};
       try{navigator.clipboard.writeText(S.me.id).then(ok,no);}catch(err){no();}return;}
+    case 'resinfo':showRes(x);return;
+    case 'bagtab':bagTab=x;bagMenu=false;renderPanel(true);$('panel').scrollTop=0;return;
     case 'bagmenu':bagMenu=!bagMenu;break;
     case 'bagsort':S.set.bagBy=x;S.set.bagDir=+y;bagMenu=false;break;
     case 'fslot':forgeSlot=x;break;
