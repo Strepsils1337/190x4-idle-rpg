@@ -780,7 +780,7 @@ const esc=x=>String(x).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 function fresh(){return{v:1,me:{nick:NICK0,id:newId(),icon:0,frame:0,title:'',seen:[],own:null,gifts:[]},t:Date.now(),gold:0,souls:0,stage:1,maxStage:1,best:1,kill:0,skip:0,
   up:{atk:0,hp:0,def:0,crit:0,dodge:0,spd:0,gold:0},sk:Object.fromEntries(SKEYS.map(k=>[k,SK_START.includes(k)?1:0])),eqSk:[...SK_START],skr:Object.fromEntries(SKEYS.map(k=>[k,0])),seal:0,shard:0,heart:0,star:Object.fromEntries(SLOTS.map(k=>[k,0])),books:0,gems:0,arks:0,wg:[],keyK:0,keyS:0,stW:0,stA:0,stJ:0,caves:{day:'',best:{g:0,k:0,s:0},used:{g:0,k:0,s:0},sl:0},sock:Object.fromEntries(SLOTS.map(k=>[k,0])),wheel:{day:'',pend:-1},
   enh:Object.fromEntries(SLOTS.map(k=>[k,0])),eq:Object.fromEntries(SLOTS.map(k=>[k,null])),
-  inv:[],buffs:{gold:0,atk:0,xp:0,xp2:0},meta:{off:0,bag:0},char:{lv:1,xp:0,pts:{atk:0,hp:0,def:0,crit:0,dodge:0,spd:0,gold:0}},
+  inv:[],buffs:{gold:0,atk:0,xp:0,xp2:0},meta:{off:0,bag:0},char:{lv:1,xp:0,pts:{atk:0,hp:0,def:0,crit:0,dodge:0,spd:0}},
   set:{bagBy:'rar',bagDir:-1,autoEquip:true,autoBoss:true,caveAuto:{g:false,k:false,s:false},buy:1,speed:1,autoSk:Object.fromEntries(SKEYS.map(k=>[k,true]))},rate:{gold:0,kills:0,xp:0},
   stats:{items:RAR.map(()=>0),kills:0,gold:0,rebirths:0,bosses:0,deaths:0}}}
 function merge(base,src){
@@ -913,6 +913,8 @@ function areaOf(s){const a=Math.floor((s-1)/10),t=Math.floor(a/AREAS.length);
 function etypeOf(s){const a=Math.floor((s-1)/10);return (a+(((s-1)%10)>=5?1:0))%5;}
 const offCap=()=>(3+S.meta.off)*3600;
 const bagCap=()=>50+10*S.meta.bag;
+/* золото растёт с уровнем героя само; раньше это была характеристика за очки, старые очки вернулись свободными */
+const lvGold=()=>.05*(S.char.lv-1);
 const soulMul=()=>1+0.05*S.souls;
 
 const DODGE_MAX=.6;
@@ -963,7 +965,7 @@ function calc(){
     dodge:Math.min(DODGE_MAX,t.dodge+0.005*u.dodge+0.003*P.dodge),
     critDmg:1.5+0.03*u.crit+0.01*P.crit+t.cdmg+titleB('cdmg'),
     aspd:Math.min(3,1+0.02*u.spd+t.aspd+0.01*P.spd),
-    goldM:(1+0.05*u.gold)*(1+t.gold)*so*(1+0.05*P.gold)*(1+titleB('gold'))*(1+t.goldP)*q.goldP
+    goldM:(1+0.05*u.gold)*(1+t.gold)*so*(1+lvGold())*(1+titleB('gold'))*(1+t.goldP)*q.goldP
   };
 }
 function recalc(){const old=st.hp||0;st=calc();if(H){H.hp=Math.min(st.hp,H.hp+Math.max(0,st.hp-old));}}
@@ -1333,6 +1335,7 @@ const xpNeed=l=>60*Math.pow(1.15,l-1);
 function gainXp(x,silent){
   const c=S.char;c.xp+=x;let n=0;
   while(c.xp>=xpNeed(c.lv)&&n<500){c.xp-=xpNeed(c.lv);c.lv++;n++;}
+  if(n)recalc();
   if(n&&!silent)fx.push({k:'lvl',t:0,d:1.1});
   if(n&&!silent)logAdd(ico('level'),'Уровень '+c.lv+': +'+n+' '+ru(n,['очко','очка','очков']),'Ур. '+c.lv,'#7fd0ff');
   return n;
@@ -1375,9 +1378,9 @@ const skipTo=()=>!CV&&S.skip-S.maxStage>=SKIP_MIN?S.skip:0;
 function skipStages(){
   const to=skipTo();if(!to)return null;
   if(S.stage<S.maxStage){S.stage=S.maxStage;S.kill=0;} /* вернулся назад по карте: уже пройденное второй раз не платим */
-  const o={from:S.stage,to,kills:0,gold:0,books:0,items:0,lv:S.char.lv,full:0,eq:0,best:null},gm=st.goldM*(S.buffs.gold>0?2:1),xm=elixXp()*(1+titleB('xp'));
+  const o={from:S.stage,to,kills:0,gold:0,books:0,items:0,lv:S.char.lv,full:0,eq:0,best:null},xm=elixXp()*(1+titleB('xp'));
   for(let s=S.stage;s<to;s++){
-    let xp=0;
+    let xp=0;const gm=st.goldM*(S.buffs.gold>0?2:1); /* уровень растёт по пути, и золото вместе с ним */
     for(let i=s===o.from?Math.min(10,S.kill):0;i<=10;i++){
       const boss=i===10,g=G(s)*1.5*(boss?8:1)*gm;
       S.gold+=g;o.gold+=g;o.kills++;xp+=4*Math.pow(1.15,s-1)*(boss?8:1)*xm;
@@ -3392,12 +3395,11 @@ function paneChar(){
     ['def','Защита','+5% к защите за очко',P.def*5+'%'],
     ['crit','Крит','+0,5% шанса и +1% урона крита за очко','+'+(P.crit*0.5).toFixed(1)+'% / +'+P.crit+'%'],
     ['dodge','Уклонение','+0,3% к уклонению за очко',(P.dodge*.3).toFixed(1).replace('.',',')+'%'],
-    ['spd','Скорость атаки','+1% к скорости атаки за очко',P.spd+'%'],
-    ['gold','Множитель золота','+5% к добыче золота за очко',P.gold*5+'%']
+    ['spd','Скорость атаки','+1% к скорости атаки за очко',P.spd+'%']
   ];
   let h='<div class="card"><div class="hdr"><h3>'+ico('level')+' Уровень '+c.lv+'</h3><b class="num" style="color:var(--steel)">Очков: '+free+'</b></div>'
    +'<div class="prog"><i style="width:'+Math.min(100,c.xp/need*100).toFixed(1)+'%;background:linear-gradient(90deg,#1f3b4b,#4d7a90)"></i><span class="num">Опыт '+fmt(c.xp)+' / '+fmt(need)+'</span></div>'
-   +'<p>Опыт даётся за убийства. За каждый уровень вы получаете 1 очко. Уровень и очки сбрасываются при перерождении.</p><div class="stats num" style="grid-template-columns:1fr"><div><span>Перерождений</span><b>'+S.stats.rebirths+'</b></div></div></div>';
+   +'<p>Опыт даётся за убийства. За каждый уровень вы получаете 1 очко и +5% к золоту. Уровень и очки сбрасываются при перерождении.</p><div class="stats num" style="grid-template-columns:1fr"><div><span>Золото за уровень</span><b>×'+(1+lvGold()).toFixed(1).replace('.',',')+'</b></div><div><span>Перерождений</span><b>'+S.stats.rebirths+'</b></div></div></div>';
   for(const r of rows){
     h+='<div class="card"><div class="row"><div class="lead">'+ib(r[0],STATC[r[0]])+'<div><div class="t">'+r[1]+' · '+P[r[0]]+'</div><div class="s num">'+r[2]+(P[r[0]]?' · сейчас '+(r[0]==='crit'?'':'+')+r[3]:'')+'</div></div></div>'
      +'<div class="ptB"><button class="btn pri" data-a="pt:'+r[0]+':1" '+(free>=1?'':'disabled')+'>+1</button><button class="btn" data-a="pt:'+r[0]+':10" '+(free>=1?'':'disabled')+'>+'+Math.min(10,Math.max(free,1))+'</button>'+(['crit','dodge','spd'].includes(r[0])?'':'<button class="btn" data-a="pt:'+r[0]+':all" '+(free>=1?'':'disabled')+'>Все</button>')+'</div></div></div>';
