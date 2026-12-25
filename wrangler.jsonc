@@ -7,7 +7,7 @@
     "directory": "./",
     "binding": "ASSETS",
     "run_worker_first": ["/api/*"]
-  }
-  // База подключается здесь, когда появится её ID:
-  // "d1_databases": [{ "binding": "DB", "database_name": "berserk", "database_id": "..." }]
+  },
+  // База с героями игроков. ID не секретный: без входа в аккаунт Cloudflare он ничего не даёт
+  "d1_databases": [{ "binding": "DB", "database_name": "berserk", "database_id": "ada2de42-d710-4b51-a397-a013c73cd446" }]
 }
