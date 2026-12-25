@@ -1269,7 +1269,7 @@ function rebirth(){
   const g=soulGain();if(g<1)return;
   const keep={souls:S.souls+g,meta:S.meta,set:S.set,stats:S.stats,best:S.best,enh:S.enh,char:S.char};
   const f=fresh();
-  f.eq=S.eq;f.inv=S.inv;f.sk=S.sk;f.eqSk=S.eqSk;f.books=S.books;f.gems=S.gems;f.arks=S.arks;f.wg=S.wg;f.wheel=S.wheel;f.me=S.me;
+  f.eq=S.eq;f.inv=S.inv;f.sk=S.sk;f.eqSk=S.eqSk;f.books=S.books;f.buffs=S.buffs;f.gems=S.gems;f.arks=S.arks;f.wg=S.wg;f.wheel=S.wheel;f.me=S.me;
   f.souls=keep.souls;f.enh=keep.enh;f.meta=keep.meta;f.set=keep.set;f.stats=keep.stats;f.best=keep.best;f.stats.rebirths++;
   S=f;resetFight();
   save();toast('Вы переродились. Души: '+S.souls,'#7fa9bd');
@@ -2866,7 +2866,7 @@ function shopPerm(){
 }
 function paneSouls(){
   const g=soulGain(),conf=confirmKey==='rebirth';
-  let h='<div class="card"><h3>'+ico('souls')+' Перерождение</h3><p>Герой теряет золото, этап, улучшения, уровень, очки персонажа и действующие эликсиры, а взамен получает души. Каждая душа даёт +5% к атаке, здоровью, защите и золоту навсегда. После 100 этапа души приходят быстрее. Снаряжение, сумка, заточка ячеек, навыки, книги знаний, алмазы, ларцы, крылья, оффлайн-лимит и настройки остаются.</p>'
+  let h='<div class="card"><h3>'+ico('souls')+' Перерождение</h3><p>Герой теряет золото, этап, улучшения, уровень и очки персонажа, а взамен получает души. Каждая душа даёт +5% к атаке, здоровью, защите и золоту навсегда. После 100 этапа души приходят быстрее. Снаряжение, сумка, заточка ячеек, навыки, книги знаний, алмазы, ларцы, крылья, действующие эликсиры, оффлайн-лимит и настройки остаются.</p>'
    +'<div class="stats num" style="grid-template-columns:1fr"><div><span>Души сейчас</span><b>'+S.souls+' (+'+S.souls*5+'%)</b></div>'
    +'<div><span>Рекордный этап за забег</span><b>'+S.maxStage+'</b></div>'
    +'<div><span>Души за перерождение</span><b>'+(g>0?'+'+g:'нужен этап 15')+'</b></div>'
