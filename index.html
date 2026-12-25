@@ -761,7 +761,7 @@ const NICK0='Берсерк',NICK_MAX=16;
 const cleanNick=x=>String(x).replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2060-\u2069<>]/g,'').replace(/\s+/g,' ').trim().slice(0,NICK_MAX)||NICK0;
 const esc=x=>String(x).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 function fresh(){return{v:1,me:{nick:NICK0,id:newId(),icon:0,frame:0,title:'',seen:[],own:null,gifts:[]},t:Date.now(),gold:0,souls:0,stage:1,maxStage:1,best:1,kill:0,
-  up:{atk:0,hp:0,def:0,crit:0,dodge:0,spd:0,gold:0},sk:Object.fromEntries(SKEYS.map(k=>[k,SK_START.includes(k)?1:0])),eqSk:[...SK_START],skr:Object.fromEntries(SKEYS.map(k=>[k,0])),seal:0,books:0,gems:0,arks:0,wg:[],keyK:0,keyS:0,stW:0,stA:0,stJ:0,caves:{day:'',best:{g:0,k:0,s:0},used:{g:0,k:0,s:0}},sock:Object.fromEntries(SLOTS.map(k=>[k,0])),wheel:{day:'',pend:-1},
+  up:{atk:0,hp:0,def:0,crit:0,dodge:0,spd:0,gold:0},sk:Object.fromEntries(SKEYS.map(k=>[k,SK_START.includes(k)?1:0])),eqSk:[...SK_START],skr:Object.fromEntries(SKEYS.map(k=>[k,0])),seal:0,books:0,gems:0,arks:0,wg:[],keyK:0,keyS:0,stW:0,stA:0,stJ:0,caves:{day:'',best:{g:0,k:0,s:0},used:{g:0,k:0,s:0},sl:0},sock:Object.fromEntries(SLOTS.map(k=>[k,0])),wheel:{day:'',pend:-1},
   enh:Object.fromEntries(SLOTS.map(k=>[k,0])),eq:Object.fromEntries(SLOTS.map(k=>[k,null])),
   inv:[],buffs:{gold:0,atk:0,xp:0},meta:{off:0,bag:0},char:{lv:1,xp:0,pts:{atk:0,hp:0,def:0,crit:0,dodge:0,spd:0,gold:0}},
   set:{bagBy:'rar',bagDir:-1,autoEquip:true,autoBoss:true,buy:1,speed:1,autoSk:Object.fromEntries(SKEYS.map(k=>[k,true]))},rate:{gold:0,kills:0,xp:0},
@@ -788,7 +788,7 @@ function save(){
   try{localStorage.setItem(SAVE_KEY,JSON.stringify(S));storageOK=true;}catch(e){storageOK=false;}
 }
 /* первые крылья: один раз и навсегда, перерождение их не забирает */
-let wingsNew=false;
+let wingsNew=false,sealsNew=0; /* sealsNew: печати за уровни, пройденные до этой правки */
 function grantWings(s){
   if(s.wg.includes(0)||s.best<WINGS_ST)return false;
   s.wg.unshift(0);if(!s.eq.wings)s.eq.wings={slot:'wings',r:0};return true;
@@ -812,6 +812,7 @@ function migrate(s){
   for(const k of ['seal','keyK','keyS','stW','stA','stJ'])s[k]=Math.max(0,Math.floor(s[k]));
   for(const c in s.caves.best)s.caves.best[c]=Math.max(0,Math.min(100,Math.floor(s.caves.best[c])));
   for(const k in s.sock)s.sock[k]=Math.max(0,Math.min(50,Math.floor(s.sock[k])));
+  s.caves.sl=Math.max(0,Math.floor(s.caves.sl));sealsNew=firstSeals(s);
   s.enh.wings=Math.max(0,Math.min(W_ENH_MAX,Math.floor(s.enh.wings)));s.wheel.day=String(s.wheel.day);s.wheel.pend=Math.max(-1,Math.floor(s.wheel.pend));
   { /* в бою ровно четыре разных открытых навыка */
     const ok=[...new Set(s.eqSk)].filter(k=>SK[k]&&s.sk[k]>0).slice(0,4);
@@ -2522,7 +2523,7 @@ const BAG_RES=[
   {k:'stW',n:'Рубины',f:'Рубин ярости',ico:'stW',c:'#ff5a5f',from:'Пещера драгоценностей, уровни 1, 4, 7 и так далее.',use:'Гнездо в оружии: повышает атаку.',go:['char','К вещам героя']},
   {k:'stA',n:'Изумруды',f:'Изумруд стойкости',ico:'stA',c:'#4fd48a',from:'Пещера драгоценностей, уровни 2, 5, 8 и так далее.',use:'Гнёзда в броне, шлеме, перчатках, сапогах и плаще: здоровье и защита.',go:['char','К вещам героя']},
   {k:'stJ',n:'Аметисты',f:'Аметист жизни',ico:'stJ',c:'#c084fc',from:'Пещера драгоценностей, уровни 3, 6, 9 и так далее.',use:'Гнёзда в амулете и кольцах: здоровье и защита.',go:['char','К вещам героя']},
-  {k:'seal',n:'Печати',f:'Печать древних',ico:'seal',c:'#ffb547',from:'Пещера знаний: каждый 10-й уровень, шанс 10%, и при зачистке тоже.',use:'Перерождение навыков 100 уровня: +50% к силе навсегда.',go:['skills','К навыкам']},
+  {k:'seal',n:'Печати',f:'Печать древних',ico:'seal',c:'#ffb547',from:'Пещера знаний, каждый 10-й уровень: за первое прохождение всегда, при зачистке с шансом 10%.',use:'Перерождение навыков 100 уровня: +50% к силе навсегда.',go:['skills','К навыкам']},
   {k:'keyK',n:'Ключи',f:'Ключ: пещера знаний',ico:'keyK',c:'#b9a7ff',from:'Лавка, вкладка «Ключи».',use:'Проход в пещеру знаний сверх бесплатных.',go:['caves','К пещерам']},
   {k:'keyS',n:'Ключи',f:'Ключ: пещера драгоценностей',ico:'keyS',c:'#ffb46a',from:'Лавка, вкладка «Ключи».',use:'Проход в пещеру драгоценностей сверх бесплатных.',go:['caves','К пещерам']}
 ];
@@ -2851,9 +2852,11 @@ function upSock(sl,all){
 const caveLoot=(c,l)=>c==='g'?{k:'gems',v:Math.round(10+.9*l),n:'Алмазы',ico:'gem'}
   :c==='k'?{k:'books',v:Math.round((50+10*l+.4*l*l)/10)*10,n:'Книги знаний',ico:'t_skills'}
   :(()=>{const t='WAJ'[(l-1)%3],q=STONES[t];return {k:q.k,v:Math.round(5+.45*l),n:q.n,ico:q.k};})();
-/* печать древних: пещера знаний, каждый 10-й уровень */
+/* печать древних: пещера знаний, каждый 10-й уровень. За первое прохождение всегда, потом с шансом */
 const SEAL_P=.1,sealLvl=(c,l)=>c==='k'&&l%10===0;
 const rollSeal=(c,l)=>{const n=sealLvl(c,l)&&Math.random()<SEAL_P?1:0;S.seal+=n;return n;};
+/* caves.sl - сколько печатей за первые прохождения уже выдано; кто прошёл уровни раньше, получит недостающие */
+function firstSeals(s){const n=Math.floor(s.caves.best.k/10)-s.caves.sl;if(n<=0)return 0;s.caves.sl+=n;s.seal+=n;return n;}
 /* новый день: бесплатные проходы начинаются заново */
 function caveDay(){const d=dayKey();if(S.caves.day!==d){S.caves.day=d;S.caves.used={g:0,k:0,s:0};}}
 const caveFree=c=>{caveDay();return Math.max(0,CAVE_FREE-S.caves.used[c]);};
@@ -2881,7 +2884,7 @@ function caveEnd(won,msg){
   const {c,l}=CV;CV.over=true;act={};let r=null,first=false,seal=0;
   if(won&&caveSpend(c)){
     r=caveLoot(c,l);first=l>S.caves.best[c];if(first){S.caves.best[c]=l;r.v*=2;}
-    S[r.k]+=r.v;seal=rollSeal(c,l);caveSel[c]=0;save();
+    S[r.k]+=r.v;seal=first?firstSeals(S):rollSeal(c,l);caveSel[c]=0;save();
   }
   const m=$('modal'),b=$('modalBox'),can=cavePass(c)>0,next=Math.min(CAVE_MAX,l+1);
   b.className='box prizeBox';
@@ -2912,7 +2915,7 @@ function paneCaves(){
       +'<div class="caveSel">'+st(-10,'−10',l<=1)+st(-1,'−',l<=1)+'<b class="num">Уровень '+l+'</b>'+st(1,'+',l>=top)+st(10,'+10',l>=top)+'</div>'
       +'<div class="caveInfo"><div class="lead"><div class="icb" style="--rc:'+q.c+'">'+ico(r.ico)+'</div><div><div class="t num">'+lootTxt(r,first?r.v*2:r.v)+'</div><div class="s">'+(first?'Первое прохождение: награда ×2':'Уровень пройден')+'</div></div></div>'
       +'<div class="s num">Страж как босс '+caveStage(l)+' этапа<br>Здоровье '+fmt(caveHP(l))+' · удар '+fmt(caveATK(l))+'</div></div>'
-      +(c==='k'?'<div class="sealHint'+(sealLvl(c,l)?' on':'')+'">'+ico('seal')+'<span>'+(sealLvl(c,l)?'На этом уровне может выпасть печать древних: шанс '+SEAL_P*100+'%':'Печать древних: шанс '+SEAL_P*100+'% на каждом 10-м уровне')+'</span></div>':'')
+      +(c==='k'?'<div class="sealHint'+(sealLvl(c,l)?' on':'')+'">'+ico('seal')+'<span>'+(sealLvl(c,l)?(first?'За первое прохождение: печать древних':'Может выпасть печать древних: шанс '+SEAL_P*100+'%'):'Печать древних: за первое прохождение каждого 10-го уровня, потом шанс '+SEAL_P*100+'%')+'</span></div>':'')
       +'<div class="cavePass"><span>Проходы сегодня: <b class="num">'+fr+' / '+CAVE_FREE+'</b></span>'+(q.key?'<button class="btn" data-a="keys">'+ico(q.key)+' <b class="num">'+keys+'</b></button>':'')+'</div>'
       +'<div class="caveBtns"><button class="btn pri" data-a="cvgo:'+c+'" '+(ps?'':'disabled')+'>Войти</button><button class="btn" data-a="cvsw:'+c+':1" '+(ps&&!first?'':'disabled')+'>Зачистить</button>'+(ps>1?'<button class="btn" data-a="cvsw:'+c+':'+ps+'" '+(first?'disabled':'')+'>Зачистить ×'+ps+'</button>':'')+'</div></div>';
   }).join('')+'<div class="card"><p>Проход тратится только за победу или зачистку. Зачистить можно любой уровень не выше рекорда. Новые уровни открываются по порядку. Бесплатные проходы обновляются в полночь. Рекорды и камни остаются после перерождения.</p><p>Камни чередуются по уровням: рубин, изумруд, аметист. Вставляют и улучшают их в окне вещи на вкладке «Герой».</p></div>';
@@ -3324,7 +3327,7 @@ function frame(now){
   lastDraw=now;
   if(now-lastHud>=50){hud();lastHud=now;}
   if(confirmKey&&Date.now()>confirmT){confirmKey='';renderPanel(true);}
-  if(now-lastPanel>1000&&!pressing){lastPanel=now;checkTitles();checkGifts();if(wingsNew&&$('modal').hidden){wingsNew=false;if(S.eq.wings)tellWings();} /* ждём, пока закроют окно «пока вас не было» */renderPanel(false);
+  if(now-lastPanel>1000&&!pressing){lastPanel=now;checkTitles();checkGifts();if(sealsNew&&$('modal').hidden){toast('Печати древних за пройденные уровни: +'+sealsNew,'#ffd98a');sealsNew=0;save();}if(wingsNew&&$('modal').hidden){wingsNew=false;if(S.eq.wings)tellWings();} /* ждём, пока закроют окно «пока вас не было» */renderPanel(false);
     for(const b of document.querySelectorAll('#modal:not([hidden]) [data-cost]'))b.disabled=S.gold<+b.dataset.cost;}
   if(now-lastSave>5000){lastSave=now;save();}
   drawPortrait(now); /* после панели, иначе холст мигнёт при её обновлении */
