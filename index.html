@@ -2281,7 +2281,7 @@ function mountUI(){
 
 const ib=(n,col,r,cnt)=>{const rc=r>=0?RAR[r].c:col;return '<div class="icb'+(r>=4?' r'+Math.min(r,5):'')+(r>=HI?' hi':'')+'"'+(rc?' style="--rc:'+rc+'"':'')+'>'+ico(n)+(cnt>1?'<i class="cnt">'+cnt+'</i>':'')+'</div>';};
 let tab=null,pressing=false,confirmKey='',confirmT=0;
-const TABS=[['hero','Улучшения'],['char','Герой'],['gear','Вещи'],['skills','Навыки'],['shop','Лавка'],['souls','Души']];
+const TABS=[['hero','Улучшения'],['char','Герой'],['gear','Инвентарь'],['skills','Навыки'],['shop','Лавка'],['souls','Души']];
 TABS.splice(4,0,['forge','Кузница']);
 mountUI();
 const hudCache={};
