@@ -583,7 +583,8 @@ const SLOTS=['weapon','helmet','armor','amulet','cloak','gloves','boots','ring',
 const TYPES=['weapon','helmet','armor','amulet','cloak','gloves','boots','ring'];
 const typeOf=sl=>sl==='ring2'?'ring':sl;
 const slotsOf=type=>SLOTS.filter(sl=>typeOf(sl)===type);
-const NO_ENH='wings'; /* крылья не точатся и ниоткуда не выпадают */
+const NO_ENH='wings'; /* крылья не точатся и не выпадают: первые выдаются за этап WINGS_ST */
+const WINGS_ST=100;
 const SLOT_N={amulet:'Амулет',cloak:'Плащ',ring2:'Кольцо',wings:'Крылья',weapon:'Оружие',helmet:'Шлем',armor:'Броня',gloves:'Перчатки',boots:'Сапоги',ring:'Кольцо'};
 const NOUNS={weapon:['Клинок','Меч','Секира','Палаш','Фальшион'],helmet:['Шлем','Бацинет','Салад','Венец'],armor:['Доспех','Кираса','Латы','Панцирь'],boots:['Сапоги','Поножи','Башмаки','Наголенники'],ring:['Кольцо','Перстень','Печатка','Обруч']};
 const SUFX=['Бездны','Тьмы','Пепла','Ночи','Скверны','Забвения','Падших','Мрака','Костей','Крови','Пустоты','Ржавчины','Грозы','Вдов'];
@@ -607,7 +608,7 @@ function itemStats(it,em){
     case 'armor':return [['def',6*M*e],['hp',12*M*e]];
     case 'amulet':return [['dmg',.02*(r+1)*e],['hp',20*M*e]];
     case 'cloak':return [['hp',30*M*e],['dodge',(.01+.005*r)*e]];
-    case 'wings':return [['atk',4*M],['hp',40*M],['dodge',.01+.005*r]];
+    case 'wings':return []; /* характеристики крыльев ещё не придуманы */
     case 'gloves':return [['atk',3*M*e],['def',2*M*e]];
     case 'boots':return [['aspd',(.02+.015*r)*e],['gold',.03*(r+1)*e]];
     default:return [['crit',(.01+.01*r)*e],['dmg',.03*(r+1)*e]];
@@ -745,6 +746,13 @@ function save(){
   S.t=lastWall; /* время последнего обсчитанного кадра: иначе закрытие свёрнутой вкладки съедает оффлайн */
   try{localStorage.setItem(SAVE_KEY,JSON.stringify(S));storageOK=true;}catch(e){storageOK=false;}
 }
+/* первые крылья: один раз и навсегда, перерождение их не забирает */
+let wingsNew=false;
+function grantWings(s){
+  if(s.eq.wings||s.best<WINGS_ST)return false;
+  s.eq.wings={slot:'wings',r:0};return true;
+}
+function tellWings(){logAdd(ico('wings'),'Получены первые крылья','Крылья','#e9be74');toast('Получены первые крылья! Они уже надеты','#e9be74');}
 function migrate(s){
   if(!s)return s;
   for(const sl of SLOTS){const e=s.eq[sl];s.eq[sl]=e&&typeof e==='object'?{slot:typeOf(sl),r:Math.max(0,Math.min(RAR.length-1,e.r|0))}:null;}
@@ -774,6 +782,7 @@ function migrate(s){
     if(!s.stats.items.some(x=>x)){for(const x of s.inv)s.stats.items[x.r]+=x.n;for(const sl of SLOTS)if(s.eq[sl])s.stats.items[s.eq[sl].r]++;}
   }
   if(s.set)delete s.set.autoSell;
+  wingsNew=grantWings(s);
   return s;
 }
 /* ============ титулы ============
@@ -996,6 +1005,7 @@ function killEnemy(){
     if(S.stage>S.maxStage)S.maxStage=S.stage;
     if(S.stage>S.best)S.best=S.stage;
     logAdd(ico('king'),'Босс повержен. Этап '+S.stage,'Этап '+S.stage,'#ff9a8a');
+    if(grantWings(S)){tellWings();save();}
   }else if(S.kill<10)S.kill++;
 }
 function defeat(msg){
@@ -2327,12 +2337,12 @@ function showItem(from,sl,r){
   const col=it?RAR[it.r].c:'#8b7a5c';
   let h='<div class="itHead" style="--rc:'+col+'">'+ib(typeOf(sl),null,it?it.r:-1)+'<div><h2>'+(it?itemName(it):SLOT_N[sl])+'</h2><div class="rar">'+(it?RAR[it.r].n:'Ячейка пуста')+'</div><div class="s">'+SLOT_N[sl]+(eq?(it?' · надето':''):' · в сумке '+n)+'</div></div></div>';
   if(eq){
-    if(it){
+    if(it&&itemStats(it).length){
       const now=itemStats(it,em),nx=itemStats(it,em+.1),base=itemStats(it);
       h+='<div class="itStats num"><div class="cap"><span>Свойства</span><span>Сейчас</span>'+(mx?'':'<span>После заточки</span>')+'</div>'
         +now.map(([k,v],i)=>'<div><span>'+STAT_L[k]+''+(noE?'':'<small>без заточки '+STAT_V[k](base[i][1])+'</small>')+'</span><b>'+STAT_V[k](v)+'</b>'+(mx?'':'<b class="up">'+STAT_V[k](nx[i][1])+'</b>')+'</div>').join('')+'</div>';
     }
-    if(noE)h+='<div class="s mxd">'+(it?'Крылья не точатся.':'Крылья не выпадают и не куются. Как их получить, станет известно позже.')+'</div>';
+    if(noE)h+='<div class="s mxd">'+(it?'Награда за '+WINGS_ST+' этап. Характеристик у крыльев пока нет.':'Первые крылья выдаются за '+WINGS_ST+' этап.<br>Ваш рекорд: '+S.best+'.')+'</div>';
     else h+='<div class="itEnh"><div class="hdr"><b>Заточка ячейки</b><b class="num">+'+lv+' / '+ENH_MAX+'</b></div><span class="xp"><i style="width:'+(lv/ENH_MAX*100)+'%"></i></span><div class="s">Каждый уровень даёт +10% к свойствам вещи. Заточка остаётся, если сменить вещь.</div></div>'
       +(mx?'<div class="s mxd">Максимальная заточка</div>':'<button class="btn pri num" id="itEnhBtn" data-cost="'+c+'" '+(S.gold>=c?'':'disabled')+'>Заточить до +'+(lv+1)+'<small>'+ico('gold')+' '+fmt(c)+'</small></button>');
   }else{
@@ -2735,7 +2745,7 @@ function frame(now){
   lastDraw=now;
   if(now-lastHud>=50){hud();lastHud=now;}
   if(confirmKey&&Date.now()>confirmT){confirmKey='';renderPanel(true);}
-  if(now-lastPanel>1000&&!pressing){lastPanel=now;checkTitles();renderPanel(false);
+  if(now-lastPanel>1000&&!pressing){lastPanel=now;checkTitles();if(wingsNew&&$('modal').hidden){wingsNew=false;tellWings();} /* ждём, пока закроют окно «пока вас не было» */renderPanel(false);
     for(const b of document.querySelectorAll('#modal:not([hidden]) [data-cost]'))b.disabled=S.gold<+b.dataset.cost;}
   if(now-lastSave>5000){lastSave=now;save();}
   drawPortrait(now); /* после панели, иначе холст мигнёт при её обновлении */
