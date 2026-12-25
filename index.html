@@ -427,7 +427,7 @@ textarea{width:100%;min-height:80px;font:13px monospace;user-select:text;-webkit
 @media(max-width:365px){.shopTabs{grid-template-columns:1fr 1fr}.shopTabs .btn{flex-direction:row;gap:6px;min-height:40px}.shopTabs .ico{font-size:20px}}
 .wheelCard{display:grid;justify-items:center;gap:12px;text-align:center}.wheelCard .btn{min-width:210px;min-height:46px}
 .wheel{position:relative;width:min(100%,330px,62vh);aspect-ratio:1;container-type:inline-size;overflow:clip;border-radius:50%;filter:drop-shadow(0 8px 18px #000a)}#wheelRot{position:absolute;inset:0;will-change:transform}.wheel svg:not(.ico){position:absolute;inset:0;width:100%;height:100%}
-.sect{position:absolute;inset:0;pointer-events:none}.sect>span{position:absolute;left:50%;top:10.5%;transform:translateX(-50%);display:grid;justify-items:center;gap:.5cqw;width:27cqw}.sect .ico{font-size:14cqw}.sect b{font-size:max(9px,4.1cqw);line-height:1;color:#fff3d2;text-shadow:0 1px 2px #000,0 0 4px #000;white-space:nowrap}
+.sect{position:absolute;inset:0;pointer-events:none}.sect>span{position:absolute;left:50%;top:10.5%;transform:translateX(-50%);display:grid;justify-items:center;gap:.4cqw;width:24cqw}.sect .ico{font-size:12.5cqw}.sect b{font-size:max(9px,3.8cqw);line-height:1;color:#fff3d2;text-shadow:0 1px 2px #000,0 0 4px #000;white-space:nowrap}
 .sect:not(.tp){mix-blend-mode:screen}
 .bulb0{fill:#ffe9ae}.bulb1{fill:#d8433f}.wheel.run .bulb0{animation:bulb .36s infinite alternate}.wheel.run .bulb1{animation:bulb .36s .36s infinite alternate}@keyframes bulb{to{fill:#fff;opacity:.45}}
 .odds{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr));gap:0 18px;margin:8px 0 10px}.odds>div{display:flex;align-items:center;gap:10px;padding:6px 2px;border-bottom:1px solid #ffffff12;font-size:14px}.odds .ico{font-size:27px}.odds span:not([style]){flex:1;min-width:0;text-align:left}.odds small{display:block;color:var(--muted);font-size:12px}.odds .top{color:#ffd98a}
@@ -2761,14 +2761,16 @@ const SPIN_COST=500,SPIN_MS=5200;
 /* p - шанс в процентах; get выдаёт приз. Золото считается от силы героя, книги - от лучшего этапа */
 const wGold=n=>Math.floor(G(S.maxStage)*1.5*st.goldM*n),wBooks=n=>n*bookAmt(S.best);
 const WHEEL=[
-  {n:'Горсть золота',ico:'gold',p:22,c:'#5a3a14',v:()=>fmt(wGold(300)),get(){const g=wGold(300);S.gold+=g;S.stats.gold+=g;}},
-  {n:'Книги знаний',ico:'t_skills',p:20,c:'#1c2f5c',v:()=>fmt(wBooks(40)),get(){S.books+=wBooks(40);}},
+  {n:'Горсть золота',ico:'gold',p:18,c:'#5a3a14',v:()=>fmt(wGold(300)),get(){const g=wGold(300);S.gold+=g;S.stats.gold+=g;}},
+  {n:'Книги знаний',ico:'t_skills',p:16,c:'#1c2f5c',v:()=>fmt(wBooks(40)),get(){S.books+=wBooks(40);}},
   {n:'Алмазы',ico:'gem',p:10,c:'#14455c',v:()=>'50',get(){S.gems+=50;}},
-  {n:'Эликсир ярости',ico:'elixAtk',col:'#ff7f8b',p:14,c:'#5c1622',v:()=>'20 мин',get(){S.buffs.atk+=1200;}},
+  {n:'Эликсир ярости',s:'×2',ico:'elixAtk',col:'#ff7f8b',p:9,c:'#5c1622',v:()=>'20 мин',get(){S.buffs.atk+=1200;}},
+  {n:'Королевские сундуки',ico:'chest2',p:10,c:'#3f1f52',v:()=>'×5',get(q){openChest(2,5,true,q);}},
   {n:ARK_N,s:'Ларец',ico:'ark',p:5,c:'#a87a20',v:()=>'×1',top:1,get(){S.arks++;}},
-  {n:'Груда золота',ico:'gold',p:12,c:'#6b4a18',v:()=>fmt(wGold(1500)),get(){const g=wGold(1500);S.gold+=g;S.stats.gold+=g;}},
-  {n:'Королевские сундуки',ico:'chest2',p:12,c:'#3f1f52',v:()=>'×5',get(q){openChest(2,5,true,q);}},
-  {n:'Стопка книг',ico:'t_skills',p:5,c:'#26448a',v:()=>fmt(wBooks(160)),get(){S.books+=wBooks(160);}}
+  {n:'Эликсир знаний',s:'+50%',ico:'level',p:9,c:'#1d4a55',v:()=>'1 час',get(){S.buffs.xp+=3600;}},
+  {n:'Груда золота',ico:'gold',p:9,c:'#6b4a18',v:()=>fmt(wGold(1500)),get(){const g=wGold(1500);S.gold+=g;S.stats.gold+=g;}},
+  {n:'Стопка книг',ico:'t_skills',p:5,c:'#26448a',v:()=>fmt(wBooks(160)),get(){S.books+=wBooks(160);}},
+  {n:'Эликсир жадности',s:'×2',ico:'elixGold',col:'#ffd77a',p:9,c:'#35521f',v:()=>'20 мин',get(){S.buffs.gold+=1200;}}
 ];
 const dayKey=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();};
 const freeSpin=()=>S.wheel.day!==dayKey();
