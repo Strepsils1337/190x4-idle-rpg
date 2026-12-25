@@ -446,6 +446,7 @@ textarea{width:100%;min-height:80px;font:13px monospace;user-select:text;-webkit
 .setLine{display:flex;gap:9px;align-items:center;font-size:13px;color:var(--muted);padding:4px 0;border-top:1px solid #ffffff12}.setLine>b{flex:none;display:grid;place-items:center;width:25px;height:25px;border:1px solid #4a4437;border-radius:50%}.setLine.on{color:var(--fg)}.setLine.on>b{border-color:#d9a64e;color:#ffe0a0}.setLine em{font-style:normal;font-weight:700}.setLine small{display:block;color:var(--muted);font-size:11.500px}
 .cloudB{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:7px}.cloudB .pri{grid-column:1/-1}.cloudIn{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px;margin-top:9px}.cloudIn input{min-width:0;padding:9px 11px;font:600 16px/1.2 var(--body);color:var(--fg);background:#0b0f18;border:1px solid #6b5a40;border-radius:4px}.warn{color:#f0a58a}
 .cloudBox{text-align:center}.cloudBox p{margin:0}.cloudCode{padding:14px 8px;font-size:clamp(17px,5.3vw,22px);font-weight:700;letter-spacing:.04em;white-space:nowrap;color:#ffe3a6;background:#0b0f18;border:1px solid #b08a54;border-radius:4px;user-select:all}.heroPick{text-align:left;padding:10px 12px;border:1px solid #4a4437;border-radius:4px}
+.xp2{display:contents}.xp2 .ico{filter:hue-rotate(60deg) saturate(1.5)}
 .caveLock{text-align:center;justify-items:center;display:grid;gap:8px}.caveLock>.ico{font-size:44px}
 #caveBtn{position:absolute;right:3.6%;top:74px;z-index:2;gap:6px}#caveBtn .ico{font-size:17px;color:#e6b94f}#caveBtn .dot{position:static;width:8px;height:8px}.pagehead>svg.ico{font-size:36px;color:#e6b94f}
 .cave{border-color:color-mix(in srgb,var(--rc) 35%,transparent)}.caveArt{position:relative;margin:-2px 0 9px;padding:26px 14px 11px;border:1px solid color-mix(in srgb,var(--rc) 45%,#1b1b1b);border-radius:4px;background:linear-gradient(90deg,#0a0d15e8,#0a0d1577 60%,#0a0d1520),var(--land) var(--cp)/200% 640%}.caveArt h3{text-shadow:0 2px 6px #000}.caveArt span{font-size:12px;color:#e3d9c4;text-shadow:0 1px 3px #000}.r5{--cp:100% 88%}.r2{--cp:0% 51%}.r4{--cp:0% 88%}
@@ -770,7 +771,7 @@ const esc=x=>String(x).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 function fresh(){return{v:1,me:{nick:NICK0,id:newId(),icon:0,frame:0,title:'',seen:[],own:null,gifts:[]},t:Date.now(),gold:0,souls:0,stage:1,maxStage:1,best:1,kill:0,
   up:{atk:0,hp:0,def:0,crit:0,dodge:0,spd:0,gold:0},sk:Object.fromEntries(SKEYS.map(k=>[k,SK_START.includes(k)?1:0])),eqSk:[...SK_START],skr:Object.fromEntries(SKEYS.map(k=>[k,0])),seal:0,shard:0,heart:0,star:Object.fromEntries(SLOTS.map(k=>[k,0])),books:0,gems:0,arks:0,wg:[],keyK:0,keyS:0,stW:0,stA:0,stJ:0,caves:{day:'',best:{g:0,k:0,s:0},used:{g:0,k:0,s:0},sl:0},sock:Object.fromEntries(SLOTS.map(k=>[k,0])),wheel:{day:'',pend:-1},
   enh:Object.fromEntries(SLOTS.map(k=>[k,0])),eq:Object.fromEntries(SLOTS.map(k=>[k,null])),
-  inv:[],buffs:{gold:0,atk:0,xp:0},meta:{off:0,bag:0},char:{lv:1,xp:0,pts:{atk:0,hp:0,def:0,crit:0,dodge:0,spd:0,gold:0}},
+  inv:[],buffs:{gold:0,atk:0,xp:0,xp2:0},meta:{off:0,bag:0},char:{lv:1,xp:0,pts:{atk:0,hp:0,def:0,crit:0,dodge:0,spd:0,gold:0}},
   set:{bagBy:'rar',bagDir:-1,autoEquip:true,autoBoss:true,buy:1,speed:1,autoSk:Object.fromEntries(SKEYS.map(k=>[k,true]))},rate:{gold:0,kills:0,xp:0},
   stats:{items:RAR.map(()=>0),kills:0,gold:0,rebirths:0,bosses:0,deaths:0}}}
 function merge(base,src){
@@ -1079,7 +1080,7 @@ function killEnemy(){
   const boss=E.boss;
   const g=G(S.stage)*1.5*(boss?8:1)*st.goldM*(S.buffs.gold>0?2:1);
   S.gold+=g;S.stats.gold+=g;S.stats.kills++;acc.gold+=g/(S.buffs.gold>0?2:1);acc.kills++;
-  {const xp=4*Math.pow(1.15,S.stage-1)*(boss?8:1)*(S.buffs.xp>0?1.5:1)*(1+titleB('xp'));acc.xp+=xp/(S.buffs.xp>0?1.5:1);gainXp(xp);}
+  {const xm=elixXp(),xp=4*Math.pow(1.15,S.stage-1)*(boss?8:1)*xm*(1+titleB('xp'));acc.xp+=xp/xm;gainXp(xp);}
   addFloat('+'+fmt(g),W*.79,impactY()-10,'#cda553');logGoldAdd(g);
   markDefeat();
   const bk=boss?3*bookAmt(S.stage):Math.random()<BOOK_P?bookAmt(S.stage):0;
@@ -1178,7 +1179,7 @@ function step(dt){
   for(const k of SKEYS)if(cd[k]>0)cd[k]=Math.max(0,cd[k]-dt);
   for(const k in act)if((act[k].t-=dt)<=0)delete act[k];
   sumBuffs();
-  for(const b of ['gold','atk','xp'])if(S.buffs[b]>0)S.buffs[b]=Math.max(0,S.buffs[b]-dt/(S.set.speed||1));
+  for(const b of ['gold','atk','xp','xp2'])if(S.buffs[b]>0)S.buffs[b]=Math.max(0,S.buffs[b]-dt/(S.set.speed||1));
   if(H.swing>0)H.swing-=dt;
   if(E.enter>0)E.enter-=dt;
   if(E.flash>0)E.flash-=dt;
@@ -1307,11 +1308,13 @@ function openChest(t,n,free,quiet){
   for(const a of rows)a.eq=a.eq&&slotsOf(a.it.slot).some(sl=>eqRank(sl)===a.it.r); /* пометка только на том, что осталось надетым */
   showLoot(rows,t,done);
 }
-const elixFull=b=>S.buffs[b]+(b==='xp'?1800:600)>(b==='xp'?5400:3600);
+const XP2_COST=100; /* эликсир мудрости стоит алмазы */
+const elixXp=()=>1+(S.buffs.xp>0?.5:0)+(S.buffs.xp2>0?1:0); /* оба эликсира опыта складываются: +150% */
+const elixLong=b=>b==='xp'||b==='xp2',elixFull=b=>S.buffs[b]+(elixLong(b)?1800:600)>(elixLong(b)?5400:3600);
 function buyElixir(b){
-  const x=b==='xp',c=costElix()*(x?3:1);if(S.gold<c)return;
+  const x=elixLong(b),g=b==='xp2',c=g?XP2_COST:costElix()*(x?3:1);if((g?S.gems:S.gold)<c)return;
   const add=x?1800:600,cap=x?5400:3600;if((S.buffs[b]||0)+add>cap)return;
-  S.gold-=c;S.buffs[b]=Math.min(cap,(S.buffs[b]||0)+add);
+  if(g)S.gems-=c;else S.gold-=c;S.buffs[b]=Math.min(cap,(S.buffs[b]||0)+add);if(g)save();
 }
 function buyMeta(k){
   if(k==='off'){if(S.meta.off>=21)return;const c=costOff();if(S.gold<c)return;S.gold-=c;S.meta.off++;}
@@ -1347,8 +1350,8 @@ function rebirth(){
 /* ============ оффлайн ============ */
 function offline(sec){
   const t=Math.min(sec,offCap());
-  const tg=t+Math.min(t,S.buffs.gold),tx=t+.5*Math.min(t,S.buffs.xp); /* эликсиры действуют только оставшееся время */
-  for(const b of ['gold','atk','xp'])S.buffs[b]=Math.max(0,S.buffs[b]-sec);
+  const tg=t+Math.min(t,S.buffs.gold),tx=t+.5*Math.min(t,S.buffs.xp)+Math.min(t,S.buffs.xp2); /* эликсиры действуют только оставшееся время */
+  for(const b of ['gold','atk','xp','xp2'])S.buffs[b]=Math.max(0,S.buffs[b]-sec);
   if(!S.rate.kills)return null;
   const kills=S.rate.kills*t,gold=S.rate.gold*tg;
   S.gold+=gold;S.stats.gold+=gold;S.stats.kills+=Math.floor(kills);
@@ -1484,7 +1487,7 @@ function vitals(){
   if($('foe').hidden!==hidden)$('foe').hidden=hidden;
   if(!hidden)hp('foe',E.name,E.hp,E.maxHp);
   const list=[];
-  for(const [k,ic,n] of [['gold','elixGold','Золото'],['atk','elixAtk','Атака'],['xp','level','Опыт']])if(S.buffs[k]>0)list.push([k,()=>ico(ic),n,fmtC(S.buffs[k])]);
+  for(const [k,ic,n] of [['gold','elixGold','Золото'],['atk','elixAtk','Атака'],['xp','level','Опыт'],['xp2','xp2','Мудрость']])if(S.buffs[k]>0)list.push([k,()=>ic==='xp2'?XP2_ICO:ico(ic),n,fmtC(S.buffs[k])]);
   for(const k in act)list.push([k,()=>skIco(k),SK[k].s,Math.ceil(act[k].t)+' с']);
   const box=$('effects'),key=list.map(x=>x[0]).join();
   if(hudCache.fxKey!==key){hudCache.fxKey=key;box.innerHTML=list.map(x=>'<div>'+x[1]()+'<span class="full">'+x[2]+'</span><b class="num"></b></div>').join('');}
@@ -2395,6 +2398,7 @@ function mountUI(){
   }
 }
 
+const XP2_ICO='<span class="xp2">'+ico('level')+'</span>'; /* тот же знак опыта, но зелёный */
 const ib=(n,col,r,cnt)=>{const rc=r>=0?RAR[r].c:col;return '<div class="icb'+(r>=4?' r'+Math.min(r,5):'')+(r>=HI?' hi':'')+'"'+(rc?' style="--rc:'+rc+'"':'')+'>'+(n==='wings'&&r>0?'<img class="ico" alt="" src="'+wingPic(r)+'">':ico(n))+(cnt>1?'<i class="cnt">'+cnt+'</i>':'')+'</div>';};
 let tab=null,pressing=false,confirmKey='',confirmT=0;
 const TABS=[['hero','Улучшения'],['char','Герой'],['gear','Инвентарь'],['skills','Навыки'],['shop','Лавка'],['souls','Души']];
@@ -2702,7 +2706,7 @@ const SHOP_TABS=[['chest','Сундуки','chest2'],['elix','Эликсиры',
 function paneShop(){
   return '<div class="seg shopTabs" role="group" aria-label="Разделы лавки">'+SHOP_TABS.map(([k,n,i])=>'<button class="btn'+(shopTab===k?' on':'')+'" aria-pressed="'+(shopTab===k)+'" data-a="shoptab:'+k+'">'+ico(i)+'<span>'+n+(k==='wheel'&&freeSpin()&&!spin?' <i class="dot"></i>':'')+'</span></button>').join('')+'</div>'
     +{chest:shopChests,elix:shopElix,perm:shopPerm,wheel:shopWheel,keys:shopKeys}[shopTab]()
-    +(shopTab==='wheel'||shopTab==='keys'?'':'<div class="card"><p>В лавке всё покупается только за золото.</p></div>');
+    +(shopTab==='wheel'||shopTab==='keys'?'':'<div class="card"><p>'+(shopTab==='elix'?'Эликсир мудрости продаётся за алмазы, остальные за золото.':'Здесь всё покупается только за золото.')+'</p></div>');
 }
 /* ============ Ларец Падшего Серафима: крылья и алмазы ============ */
 const ARK_N='Ларец Падшего Серафима',ARK_GEMS=1000;
@@ -3103,9 +3107,10 @@ function shopChests(){
 }
 function shopElix(){
   const ec=costElix();let h='';
-  [['gold','Эликсир жадности','Золото ×2 на 10 минут','elixGold','#cda553'],['atk','Эликсир ярости','Атака ×2 на 10 минут','elixAtk','#e0606a'],['xp','Эликсир знаний','Опыт +50% на 30 минут','level','#7fd0ff']].forEach(e=>{
-    h+='<div class="card"><div class="row"><div class="lead">'+ib(e[3],e[4])+'<div><div class="t">'+e[1]+'</div><div class="s">'+e[2]+(S.buffs[e[0]]>0?' · <span class="buff">осталось '+fmtT(S.buffs[e[0]])+'</span>':'')+'</div></div></div>'
-     +'<button class="btn pri num" data-a="elix:'+e[0]+'" '+(canB(ec*(e[0]==='xp'?3:1))&&!elixFull(e[0])?'':'disabled')+'>'+(elixFull(e[0])?'Запас полон':'Купить')+'<small>'+fmt(ec*(e[0]==='xp'?3:1))+'</small></button></div></div>';
+  [['gold','Эликсир жадности','Золото ×2 на 10 минут','elixGold','#cda553'],['atk','Эликсир ярости','Атака ×2 на 10 минут','elixAtk','#e0606a'],['xp','Эликсир знаний','Опыт +50% на 30 минут','level','#7fd0ff'],['xp2','Эликсир мудрости','Опыт +100% на 30 минут. Складывается с эликсиром знаний','level','#7be08a']].forEach(e=>{
+    const g=e[0]==='xp2',c=g?XP2_COST:ec*(e[0]==='xp'?3:1);
+    h+='<div class="card"><div class="row"><div class="lead">'+(g?'<div class="icb" style="--rc:'+e[4]+'">'+XP2_ICO+'</div>':ib(e[3],e[4]))+'<div><div class="t">'+e[1]+'</div><div class="s">'+e[2]+(S.buffs[e[0]]>0?' · <span class="buff">осталось '+fmtT(S.buffs[e[0]])+'</span>':'')+'</div></div></div>'
+     +'<button class="btn pri num" data-a="elix:'+e[0]+'" '+((g?S.gems>=c:canB(c))&&!elixFull(e[0])?'':'disabled')+'>'+(elixFull(e[0])?'Запас полон':'Купить')+'<small>'+(g?ico('gem')+' '+c:fmt(c))+'</small></button></div></div>';
   });
   return h;
 }
