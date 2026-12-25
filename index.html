@@ -888,7 +888,7 @@ const upMs=l=>l>=100?Math.floor((l-75)/25):0;
 const upMul=l=>(1+.1*l)*Math.pow(1.5,upMs(l));
 const rnd=(a,b)=>a+Math.random()*(b-a);
 const pick=a=>a[Math.floor(Math.random()*a.length)];
-const SUF=['','K','M','B','T','Qa','Qi','Sx','Sp','Oc','No','Dc'];
+const SUF=['','K','M','B','T','Qa','Qi','Sx','Sp','Oc','No','Dc','Ud','Dd','Td','Qad','Qid','Sxd','Spd','Ocd','Nod','Vg'];
 function fmt(n){
   if(!isFinite(n))return '∞';
   if(n<1000)return n<10&&n%1?n.toFixed(1):String(Math.floor(n));
@@ -1329,7 +1329,9 @@ function gainXp(x,silent){
   return n;
 }
 const freePts=()=>{const c=S.char;let u=0;for(const k in c.pts)u+=c.pts[k];return Math.max(0,c.lv-1-u);};
-const soulGain=()=>S.maxStage>=15?Math.floor(Math.pow(S.maxStage,1.5)/15*Math.pow(1.03,Math.max(0,S.maxStage-100))):0;
+/* души за этап: после 100 этапа каждый следующий даёт +3%, после 200 +5%, после 300 +10% */
+const soulGrow=s=>Math.pow(1.03,Math.max(0,Math.min(s,200)-100))*Math.pow(1.05,Math.max(0,Math.min(s,300)-200))*Math.pow(1.1,Math.max(0,s-300));
+const soulGain=()=>S.maxStage>=15?Math.floor(Math.pow(S.maxStage,1.5)/15*soulGrow(S.maxStage)):0;
 function resetFight(){
   CV=null;
   clearLog();
@@ -1344,7 +1346,7 @@ function rebirth(){
   f.eq=S.eq;f.inv=S.inv;f.sk=S.sk;f.eqSk=S.eqSk;f.books=S.books;f.buffs=S.buffs;for(const k of ['skr','seal','shard','heart','star','keyK','keyS','stW','stA','stJ','caves','sock'])f[k]=S[k];f.gems=S.gems;f.arks=S.arks;f.wg=S.wg;f.wheel=S.wheel;f.me=S.me;
   f.souls=keep.souls;f.enh=keep.enh;f.meta=keep.meta;f.set=keep.set;f.stats=keep.stats;f.best=keep.best;f.stats.rebirths++;
   S=f;resetFight();
-  save();toast('Вы переродились. Души: '+S.souls,'#7fa9bd');
+  save();toast('Вы переродились. Души: '+fmt(S.souls),'#7fa9bd');
 }
 
 /* ============ оффлайн ============ */
@@ -2418,7 +2420,7 @@ function hud(){
   setT('gold',fmt(S.gold));
   setT('souls',fmt(S.souls));setT('books',fmt(S.books));setT('gems',fmt(S.gems));
   {const m=S.me,k=m.icon+':'+m.frame+':'+freshTitles().length;if(hudCache.me!==k){hudCache.me=k;$('meBtn').innerHTML=avatar(m.icon,m.frame)+(freshTitles().length?'<i class="dot"></i>':'');}}
-  $('soulBtn').title='Души · бонус '+S.souls*5+'%';
+  $('soulBtn').title='Души · бонус '+fmt(S.souls*5)+'%';
   let p,txt;
   if(E.boss&&E.state==='fight'){p=E.hp/E.maxHp;txt='Босс · '+Math.ceil(E.timeLeft)+' с';}
   else if(CV){p=1;txt='Страж приближается';}
@@ -3266,11 +3268,11 @@ function cloudCard(){
 
 function paneSouls(){
   const g=soulGain(),conf=confirmKey==='rebirth';
-  let h='<div class="card"><h3>'+ico('souls')+' Перерождение</h3><p>Герой теряет золото, этап, улучшения, уровень и очки персонажа, а взамен получает души. Каждая душа даёт +5% к атаке, здоровью, защите и золоту навсегда. После 100 этапа души приходят быстрее. Снаряжение, сумка, заточка ячеек, навыки и их перерождения, книги знаний, печати, алмазы, ларцы, крылья, камни, ключи и рекорды пещер, звёзды вещей, действующие эликсиры, оффлайн-лимит и настройки остаются.</p>'
-   +'<div class="stats num" style="grid-template-columns:1fr"><div><span>Души сейчас</span><b>'+S.souls+' (+'+S.souls*5+'%)</b></div>'
+  let h='<div class="card"><h3>'+ico('souls')+' Перерождение</h3><p>Герой теряет золото, этап, улучшения, уровень и очки персонажа, а взамен получает души. Каждая душа даёт +5% к атаке, здоровью, защите и золоту навсегда. Чем выше этап, тем больше душ: каждый этап после 100 даёт на 3% больше, после 200 на 5%, после 300 на 10%. Снаряжение, сумка, заточка ячеек, навыки и их перерождения, книги знаний, печати, алмазы, ларцы, крылья, камни, ключи и рекорды пещер, звёзды вещей, действующие эликсиры, оффлайн-лимит и настройки остаются.</p>'
+   +'<div class="stats num" style="grid-template-columns:1fr"><div><span>Души сейчас</span><b>'+fmt(S.souls)+' (+'+fmt(S.souls*5)+'%)</b></div>'
    +'<div><span>Рекордный этап за забег</span><b>'+S.maxStage+'</b></div>'
-   +'<div><span>Души за перерождение</span><b>'+(g>0?'+'+g:'нужен этап 15')+'</b></div>'
-   +(g>0?'<div><span>Бонус после</span><b>+'+(S.souls+g)*5+'%</b></div>':'')+'</div>'
+   +'<div><span>Души за перерождение</span><b>'+(g>0?'+'+fmt(g):'нужен этап 15')+'</b></div>'
+   +(g>0?'<div><span>Бонус после</span><b>+'+fmt((S.souls+g)*5)+'%</b></div>':'')+'</div>'
    +'<button class="btn '+(conf?'red':'pri')+'" data-a="rebirth" '+(g>0?'':'disabled')+'>'+(conf?'Нажмите ещё раз, чтобы переродиться':'Переродиться')+'</button></div>';
   h+='<div class="card"><h3>Путь героя</h3><div class="stats num" style="grid-template-columns:1fr"><div><span>Побеждено врагов</span><b>'+fmt(S.stats.kills)+'</b></div>'
    +'<div><span>Побеждено боссов</span><b>'+fmt(S.stats.bosses)+'</b></div><div><span>Поражений</span><b>'+fmt(S.stats.deaths)+'</b></div>'
