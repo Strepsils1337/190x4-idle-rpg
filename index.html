@@ -449,9 +449,11 @@ textarea{width:100%;min-height:80px;font:13px monospace;user-select:text;-webkit
 .xp2{display:contents}.xp2 .ico{filter:hue-rotate(60deg) saturate(1.5)}
 .caveLock{text-align:center;justify-items:center;display:grid;gap:8px}.caveLock>.ico{font-size:44px}
 #skipBtn{position:absolute;left:50%;top:5%;transform:translateX(-50%);z-index:2;gap:6px;white-space:nowrap;border-color:#ffb36b;color:#ffe9aa;background:linear-gradient(#7a4a1c,#3b2110);box-shadow:0 0 12px #ffa93740}#skipBtn svg{width:14px;height:14px}
-@media(max-width:760px){#skipBtn{left:auto;right:3.6%;top:114px;transform:none}}
+@media(max-width:760px){#skipBtn{left:auto;right:3.6%;top:154px;transform:none}}
+#mapBtn{position:absolute;right:3.6%;top:114px;z-index:2;gap:6px}#mapBtn svg{width:17px;height:17px;color:#e6b94f}
+.mapL{display:grid;gap:8px;max-height:min(56vh,520px);overflow-y:auto;overscroll-behavior:contain;padding-right:4px;align-content:start}.mapA{display:grid;gap:7px}.mapBox .caveArt{--rc:#8a7550;width:100%;margin:0;text-align:left;cursor:pointer;font:inherit;color:inherit;min-height:58px}.mapBox .caveArt b{display:block;font-family:var(--head,Georgia,serif);font-size:17px;color:#ffe9c2}.mapA.on .caveArt{border-color:#e9b55f}.mapS{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}.mapS .btn{min-height:40px;padding:4px}
 #caveBtn{position:absolute;right:3.6%;top:74px;z-index:2;gap:6px}#caveBtn .ico{font-size:17px;color:#e6b94f}#caveBtn .dot{position:static;width:8px;height:8px}.pagehead>svg.ico{font-size:36px;color:#e6b94f}
-.cave{border-color:color-mix(in srgb,var(--rc) 35%,transparent)}.caveArt{position:relative;margin:-2px 0 9px;padding:26px 14px 11px;border:1px solid color-mix(in srgb,var(--rc) 45%,#1b1b1b);border-radius:4px;background:linear-gradient(90deg,#0a0d15e8,#0a0d1577 60%,#0a0d1520),var(--land) var(--cp)/200% 640%}.caveArt h3{text-shadow:0 2px 6px #000}.caveArt span{font-size:12px;color:#e3d9c4;text-shadow:0 1px 3px #000}.r5{--cp:100% 88%}.r2{--cp:0% 51%}.r4{--cp:0% 88%}
+.cave{border-color:color-mix(in srgb,var(--rc) 35%,transparent)}.caveArt{position:relative;margin:-2px 0 9px;padding:26px 14px 11px;border:1px solid color-mix(in srgb,var(--rc) 45%,#1b1b1b);border-radius:4px;background:linear-gradient(90deg,#0a0d15e8,#0a0d1577 60%,#0a0d1520),var(--land) var(--cp)/200% 640%}.caveArt h3{text-shadow:0 2px 6px #000}.caveArt span{font-size:12px;color:#e3d9c4;text-shadow:0 1px 3px #000}.r0{--cp:0% 14%}.r1{--cp:100% 14%}.r3{--cp:100% 51%}.r5{--cp:100% 88%}.r2{--cp:0% 51%}.r4{--cp:0% 88%}
 .caveSel{display:grid;grid-template-columns:46px 42px 1fr 42px 46px;gap:5px;align-items:center;text-align:center}.caveSel .btn{padding-inline:0;min-height:38px}.caveInfo{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 14px;margin:9px 0}.caveInfo>.s{line-height:1.5}
 .cavePass{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;font-size:14px}.cavePass .btn{display:flex;align-items:center;gap:5px;min-height:32px;padding:3px 10px}.cavePass .ico{font-size:20px}.caveBtns{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:7px}.caveBtns .btn{padding-inline:4px;min-height:42px}
 .sock{display:grid;gap:5px;padding:9px 10px;border:1px solid color-mix(in srgb,var(--rc) 50%,transparent);border-radius:4px;background:color-mix(in srgb,var(--rc) 8%,transparent)}.sock .hdr span{display:flex;align-items:center;gap:7px;color:var(--rc)}.sock .hdr .ico{font-size:24px}.sock .up{color:#7fe08a}.sockB{display:grid;grid-template-columns:1fr 84px;gap:7px}
@@ -589,6 +591,7 @@ textarea{width:100%;min-height:80px;font:13px monospace;user-select:text;-webkit
         </div>
       </div>
       <button class="chip" id="caveBtn"></button>
+      <button class="chip" id="mapBtn"></button>
       <button class="chip" id="skipBtn" hidden></button>
       <div class="life" id="player"><div><strong>Берсерк</strong><em id="heroLv" class="num" aria-label="Уровень"></em><span></span></div><i></i></div>
       <div class="life" id="foe" hidden><div><strong></strong><span></span></div><i></i></div>
@@ -616,6 +619,7 @@ textarea{width:100%;min-height:80px;font:13px monospace;user-select:text;-webkit
 
 <script>
 'use strict';
+const MAP_I='<svg viewBox="0 0 20 20" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" d="M2 5l5-2 6 2 5-2v12l-5 2-6-2-5 2zM7 3v12M13 5v12"/></svg>';
 const SKIP_I='<svg viewBox="0 0 24 20" aria-hidden="true"><path fill="currentColor" d="M2 3L11 10 2 17ZM10 3L19 10 10 17ZM19 3h3v14h-3z"/></svg>';
 const PAUSE_I='<svg viewBox="0 0 20 20" aria-hidden="true"><path fill="currentColor" d="M4 3h4v14H4zM12 3h4v14h-4z"/></svg>',PLAY_I='<svg viewBox="0 0 20 20" aria-hidden="true"><path fill="currentColor" d="M5 3l12 7-12 7z"/></svg>';
 let paused=false;
@@ -1365,10 +1369,11 @@ function skipEasy(s){
 /* считается один раз, в момент перерождения, и хранится в S.skip; после пропуска обнуляется до следующего перерождения */
 function skipFind(){let n=S.stage;while(n<S.best&&skipEasy(n))n++;return n;}
 /* этап, на который можно перейти сразу (0 - пропускать нечего) */
-const skipTo=()=>!CV&&S.skip-S.stage>=SKIP_MIN?S.skip:0;
+const skipTo=()=>!CV&&S.skip-S.maxStage>=SKIP_MIN?S.skip:0;
 /* проходим этапы разом: враги, боссы, золото, опыт, книги и вещи те же, что в обычном бою */
 function skipStages(){
   const to=skipTo();if(!to)return null;
+  if(S.stage<S.maxStage){S.stage=S.maxStage;S.kill=0;} /* вернулся назад по карте: уже пройденное второй раз не платим */
   const o={from:S.stage,to,kills:0,gold:0,books:0,items:0,lv:S.char.lv,full:0,eq:0,best:null},gm=st.goldM*(S.buffs.gold>0?2:1),xm=elixXp()*(1+titleB('xp'));
   for(let s=S.stage;s<to;s++){
     let xp=0;
@@ -1382,6 +1387,32 @@ function skipStages(){
   }
   S.books+=o.books;S.stats.gold+=o.gold;S.stats.kills+=o.kills;S.stage=to;S.kill=0;S.skip=0;if(to>S.maxStage)S.maxStage=to;
   o.lv=S.char.lv-o.lv;resetFight();save();return o;
+}
+/* ============ карта этапов ============
+   Открыты все этапы текущего забега. Выбранная область раскрывается в 10 этапов, свежие сверху */
+let mapOpen=-1;
+function goStage(n){
+  if(CV||!Number.isInteger(n)||n<1||n>S.maxStage)return false;
+  if(n!==S.stage){S.stage=n;resetFight();S.kill=0;save();hud();toast('Этап '+n+': '+areaOf(n).name,'#e9be74');}return true;
+}
+function showMap(){
+  if(CV)return;
+  const m=$('modal'),b=$('modalBox'),top=S.maxStage,last=areaOf(top).idx;let h='';
+  if(mapOpen===-1)mapOpen=areaOf(S.stage).idx;
+  for(let i=last;i>=0;i--){
+    const from=i*10+1,to=Math.min(top,from+9),on=i===mapOpen,here=areaOf(S.stage).idx===i;
+    h+='<div class="mapA'+(on?' on':'')+'"><button class="caveArt r'+i%6+'" data-ar="'+i+'" aria-expanded="'+on+'"><b>'+areaOf(from).name+'</b><span class="num">'+(from===to?'Этап '+from:'Этапы '+from+'–'+to)+(here?' · герой здесь':'')+'</span></button>'
+      +(on?'<div class="mapS">'+Array.from({length:to-from+1},(_,k)=>from+k).map(n=>'<button class="btn num'+(n===S.stage?' pri':'')+'" data-st="'+n+'"'+(n===S.stage?' aria-current="true"':'')+'>'+n+'</button>').join('')+'</div>':'')+'</div>';
+  }
+  const old=b.querySelector('.mapL'),y=old?old.scrollTop:-1;
+  b.className='box mapBox';
+  b.innerHTML='<h2>Этапы</h2><label class="chk"><input type="checkbox" id="mapStay" '+(S.set.autoBoss?'':'checked')+'> Оставаться на выбранном этапе</label><div class="mapL">'+h+'</div>'+(S.stage<top?'<button class="btn pri" id="mapTop">К последнему открытому: '+top+'</button>':'')+'<button class="btn" id="itClose">Закрыть</button>';
+  m.hidden=false;const L=b.querySelector('.mapL'),shut=()=>{mapOpen=-1;closeItem();};
+  if(y>=0)L.scrollTop=y;else{const c=L.querySelector('.mapA.on');if(c)L.scrollTop=c.offsetTop-L.offsetTop-8;}
+  $('itClose').onclick=shut;m.onclick=e=>{if(e.target===m)shut();};
+  $('mapStay').onchange=e=>{S.set.autoBoss=!e.target.checked;save();hud();};
+  if($('mapTop'))$('mapTop').onclick=()=>{goStage(S.maxStage);shut();setTab(null);};
+  L.onclick=e=>{const a=e.target.closest('[data-ar]'),s=e.target.closest('[data-st]');if(a){mapOpen=mapOpen===+a.dataset.ar?-2:+a.dataset.ar;showMap();}else if(s){goStage(+s.dataset.st);shut();setTab(null);}};
 }
 function skipHud(){const n=skipTo(),b=$('skipBtn');if(b.hidden!==!n)b.hidden=!n;if(n&&b.dataset.n!==String(n)){b.dataset.n=n;b.innerHTML=SKIP_I+'<span>Пропустить до <b class="num">'+n+'</b> этапа</span>';}}
 function showSkip(o){
@@ -2455,7 +2486,7 @@ function hud(){
   const a=areaOf(S.stage);
   setT('stName',CV?CAVES[CV.c].n:a.name);
   setT('stSub',CV?'Уровень '+CV.l:'Этап '+S.stage);
-  {const k=(CV?1:0)+':'+(caveOpen()?Object.keys(CAVES).some(c=>caveFree(c)>0)?2:1:0);if(hudCache.cave!==k){hudCache.cave=k;{const a=$('autoBtn');a.innerHTML=CV?'<span class="b">Авто</span>':'<span class="b"><span class="w">Авто-</span>босс</span>';a.setAttribute('aria-label',CV?'Автопрохождение пещеры':'Авто-босс');}const q=$('caveBtn');q.innerHTML=CV?'Выйти':ico('t_caves')+'<span>Пещеры</span>'+(k[2]==='2'?'<i class="dot"></i>':'');q.setAttribute('aria-label',CV?'Выйти из пещеры':'Пещеры');}}
+  {const k=(CV?1:0)+':'+(caveOpen()?Object.keys(CAVES).some(c=>caveFree(c)>0)?2:1:0);if(hudCache.cave!==k){hudCache.cave=k;{const a=$('autoBtn');a.innerHTML=CV?'<span class="b">Авто</span>':'<span class="b"><span class="w">Авто-</span>босс</span>';a.setAttribute('aria-label',CV?'Автопрохождение пещеры':'Авто-босс');}const q=$('caveBtn');$('mapBtn').hidden=!!CV;q.innerHTML=CV?'Выйти':ico('t_caves')+'<span>Пещеры</span>'+(k[2]==='2'?'<i class="dot"></i>':'');q.setAttribute('aria-label',CV?'Выйти из пещеры':'Пещеры');}}
   if(hudCache.record!==S.maxStage){
     hudCache.record=S.maxStage;
     $('stSub').title='Рекорд за забег · '+S.maxStage;
@@ -3485,6 +3516,7 @@ $('skillbar').addEventListener('click',e=>{
 $('autoBtn').addEventListener('click',()=>{if(CV){const q=S.set.caveAuto;q[CV.c]=!q[CV.c];toast(q[CV.c]?'Автопрохождение включено':'Автопрохождение выключено: этот уровень последний');save();}else S.set.autoBoss=!S.set.autoBoss;hud();});
 $('pauseBtn').addEventListener('click',()=>{paused=!paused;hud();});
 $('speedBtn').addEventListener('click',()=>{const c=S.set.speed||1;S.set.speed=c===1?1.5:c===1.5?2:1;hud();});
+$('mapBtn').innerHTML=MAP_I+'<span>Этапы</span>';$('mapBtn').addEventListener('click',()=>{mapOpen=-1;showMap();});
 $('skipBtn').addEventListener('click',()=>{const o=skipStages();hud();if(o)showSkip(o);});
 $('caveBtn').addEventListener('click',()=>{if(CV)leaveCave();else setTab('caves');});
 $('bossBtn').addEventListener('click',()=>{bossCalled=true;hud();});
@@ -3615,7 +3647,7 @@ setTab(null);
 }
 cloudStart().then(()=>{if(tab==='souls')renderPanel(true);});
 requestAnimationFrame(t=>{last=t;lastDraw=t;requestAnimationFrame(frame);});
-window.__game={skipTo,skipStages,skipFind,cloudSync,get cloud(){return cloud;},starSum,starDrop,upStar,canStar,STAR_COST,SETS,setRank,setVal,rebirthSk,SKR_COST,skV,CAVES,caveLoot,caveTop,caveStage,caveHP,caveATK,cavePass,enterCave,sweepCave,buyKey,upSock,sockCost,STONES,get CV(){return CV;},get S(){return S;},openArk,runArk,rollArk,startSpin,WHEEL,ARK_P,ARK_SELL,get spinning(){return !!spin;},step,calc:()=>st,recalc,buyUp,openSk,upSk,resetSk,skRefund,wearSk,bookCost,openCost,cast,SK,skDesc,get act(){return act;},get B(){return B;},TITLES,hasTitle,avOpen,avBuy,AV_REQ,myTitle,enhance,enhanceWings,costWing,openChest,buyElixir,buyMeta,costUp,costEnh,rebirth,soulGain,offline,fmt,G,eHP,eATK,get H(){return H;},get E(){return E;},receive,forge,FC:FORGE_COST,bagAdd,bagCount,dropRank,chestRank,itemName,itemStats,sellPrice,cd,gainXp,freePts,xpNeed};
+window.__game={goStage,showMap,skipTo,skipStages,skipFind,cloudSync,get cloud(){return cloud;},starSum,starDrop,upStar,canStar,STAR_COST,SETS,setRank,setVal,rebirthSk,SKR_COST,skV,CAVES,caveLoot,caveTop,caveStage,caveHP,caveATK,cavePass,enterCave,sweepCave,buyKey,upSock,sockCost,STONES,get CV(){return CV;},get S(){return S;},openArk,runArk,rollArk,startSpin,WHEEL,ARK_P,ARK_SELL,get spinning(){return !!spin;},step,calc:()=>st,recalc,buyUp,openSk,upSk,resetSk,skRefund,wearSk,bookCost,openCost,cast,SK,skDesc,get act(){return act;},get B(){return B;},TITLES,hasTitle,avOpen,avBuy,AV_REQ,myTitle,enhance,enhanceWings,costWing,openChest,buyElixir,buyMeta,costUp,costEnh,rebirth,soulGain,offline,fmt,G,eHP,eATK,get H(){return H;},get E(){return E;},receive,forge,FC:FORGE_COST,bagAdd,bagCount,dropRank,chestRank,itemName,itemStats,sellPrice,cd,gainXp,freePts,xpNeed};
 </script>
 
 </body></html>
