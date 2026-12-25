@@ -447,6 +447,7 @@ textarea{width:100%;min-height:80px;font:13px monospace;user-select:text;-webkit
 .cloudB{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:7px}.cloudB .pri{grid-column:1/-1}.cloudIn{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px;margin-top:9px}.cloudIn input{min-width:0;padding:9px 11px;font:600 16px/1.2 var(--body);color:var(--fg);background:#0b0f18;border:1px solid #6b5a40;border-radius:4px}.warn{color:#f0a58a}
 .cloudBox{text-align:center}.cloudBox p{margin:0}.cloudCode{padding:14px 8px;font-size:clamp(17px,5.3vw,22px);font-weight:700;letter-spacing:.04em;white-space:nowrap;color:#ffe3a6;background:#0b0f18;border:1px solid #b08a54;border-radius:4px;user-select:all}.heroPick{text-align:left;padding:10px 12px;border:1px solid #4a4437;border-radius:4px}
 .xp2{display:contents}.xp2 .ico{filter:hue-rotate(60deg) saturate(1.5)}
+.ptB{display:flex;gap:6px;flex:none}.row:has(>.ptB)>.lead{min-width:0;flex:1}.row:has(>.ptB)>.lead>div:last-child{min-width:0}@media(max-width:480px){.ptB{gap:4px}.ptB .btn{padding-inline:7px;min-width:34px}}
 .caveLock{text-align:center;justify-items:center;display:grid;gap:8px}.caveLock>.ico{font-size:44px}
 #skipBtn{position:absolute;left:50%;top:5%;transform:translateX(-50%);z-index:2;gap:6px;white-space:nowrap;border-color:#ffb36b;color:#ffe9aa;background:linear-gradient(#7a4a1c,#3b2110);box-shadow:0 0 12px #ffa93740}#skipBtn svg{width:14px;height:14px}
 @media(max-width:760px){#skipBtn{left:auto;right:3.6%;top:154px;transform:none}}
@@ -3399,7 +3400,7 @@ function paneChar(){
    +'<p>Опыт даётся за убийства. За каждый уровень вы получаете 1 очко. Уровень и очки сбрасываются при перерождении.</p><div class="stats num" style="grid-template-columns:1fr"><div><span>Перерождений</span><b>'+S.stats.rebirths+'</b></div></div></div>';
   for(const r of rows){
     h+='<div class="card"><div class="row"><div class="lead">'+ib(r[0],STATC[r[0]])+'<div><div class="t">'+r[1]+' · '+P[r[0]]+'</div><div class="s num">'+r[2]+(P[r[0]]?' · сейчас '+(r[0]==='crit'?'':'+')+r[3]:'')+'</div></div></div>'
-     +'<div style="display:flex;gap:6px"><button class="btn pri" data-a="pt:'+r[0]+':1" '+(free>=1?'':'disabled')+'>+1</button><button class="btn" data-a="pt:'+r[0]+':10" '+(free>=1?'':'disabled')+'>+'+Math.min(10,Math.max(free,1))+'</button><button class="btn" data-a="pt:'+r[0]+':all" '+(free>=1?'':'disabled')+'>Все</button></div></div></div>';
+     +'<div class="ptB"><button class="btn pri" data-a="pt:'+r[0]+':1" '+(free>=1?'':'disabled')+'>+1</button><button class="btn" data-a="pt:'+r[0]+':10" '+(free>=1?'':'disabled')+'>+'+Math.min(10,Math.max(free,1))+'</button><button class="btn" data-a="pt:'+r[0]+':all" '+(free>=1?'':'disabled')+'>Все</button></div></div></div>';
   }
   const spent=c.lv-1-free;
   h+='<div class="card"><button class="btn '+(confirmKey==='ptReset'?'red':'')+'" data-a="ptReset" '+(spent>0?'':'disabled')+'>'+(confirmKey==='ptReset'?'Нажмите ещё раз, очки вернутся':'Сбросить очки характеристик ('+spent+')')+'</button><p>Сброс бесплатный и возвращает все потраченные очки.</p></div>';
