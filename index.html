@@ -448,6 +448,8 @@ textarea{width:100%;min-height:80px;font:13px monospace;user-select:text;-webkit
 .cloudBox{text-align:center}.cloudBox p{margin:0}.cloudCode{padding:14px 8px;font-size:clamp(17px,5.3vw,22px);font-weight:700;letter-spacing:.04em;white-space:nowrap;color:#ffe3a6;background:#0b0f18;border:1px solid #b08a54;border-radius:4px;user-select:all}.heroPick{text-align:left;padding:10px 12px;border:1px solid #4a4437;border-radius:4px}
 .xp2{display:contents}.xp2 .ico{filter:hue-rotate(60deg) saturate(1.5)}
 .caveLock{text-align:center;justify-items:center;display:grid;gap:8px}.caveLock>.ico{font-size:44px}
+#skipBtn{position:absolute;left:50%;top:5%;transform:translateX(-50%);z-index:2;gap:6px;white-space:nowrap;border-color:#ffb36b;color:#ffe9aa;background:linear-gradient(#7a4a1c,#3b2110);box-shadow:0 0 12px #ffa93740}#skipBtn svg{width:14px;height:14px}
+@media(max-width:760px){#skipBtn{left:auto;right:3.6%;top:114px;transform:none}}
 #caveBtn{position:absolute;right:3.6%;top:74px;z-index:2;gap:6px}#caveBtn .ico{font-size:17px;color:#e6b94f}#caveBtn .dot{position:static;width:8px;height:8px}.pagehead>svg.ico{font-size:36px;color:#e6b94f}
 .cave{border-color:color-mix(in srgb,var(--rc) 35%,transparent)}.caveArt{position:relative;margin:-2px 0 9px;padding:26px 14px 11px;border:1px solid color-mix(in srgb,var(--rc) 45%,#1b1b1b);border-radius:4px;background:linear-gradient(90deg,#0a0d15e8,#0a0d1577 60%,#0a0d1520),var(--land) var(--cp)/200% 640%}.caveArt h3{text-shadow:0 2px 6px #000}.caveArt span{font-size:12px;color:#e3d9c4;text-shadow:0 1px 3px #000}.r5{--cp:100% 88%}.r2{--cp:0% 51%}.r4{--cp:0% 88%}
 .caveSel{display:grid;grid-template-columns:46px 42px 1fr 42px 46px;gap:5px;align-items:center;text-align:center}.caveSel .btn{padding-inline:0;min-height:38px}.caveInfo{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 14px;margin:9px 0}.caveInfo>.s{line-height:1.5}
@@ -587,6 +589,7 @@ textarea{width:100%;min-height:80px;font:13px monospace;user-select:text;-webkit
         </div>
       </div>
       <button class="chip" id="caveBtn"></button>
+      <button class="chip" id="skipBtn" hidden></button>
       <div class="life" id="player"><div><strong>Берсерк</strong><em id="heroLv" class="num" aria-label="Уровень"></em><span></span></div><i></i></div>
       <div class="life" id="foe" hidden><div><strong></strong><span></span></div><i></i></div>
       <div id="duel" aria-hidden="true"></div>
@@ -613,6 +616,7 @@ textarea{width:100%;min-height:80px;font:13px monospace;user-select:text;-webkit
 
 <script>
 'use strict';
+const SKIP_I='<svg viewBox="0 0 24 20" aria-hidden="true"><path fill="currentColor" d="M2 3L11 10 2 17ZM10 3L19 10 10 17ZM19 3h3v14h-3z"/></svg>';
 const PAUSE_I='<svg viewBox="0 0 20 20" aria-hidden="true"><path fill="currentColor" d="M4 3h4v14H4zM12 3h4v14h-4z"/></svg>',PLAY_I='<svg viewBox="0 0 20 20" aria-hidden="true"><path fill="currentColor" d="M5 3l12 7-12 7z"/></svg>';
 let paused=false;
 /* ============ данные ============ */
@@ -1347,6 +1351,47 @@ function rebirth(){
   f.souls=keep.souls;f.enh=keep.enh;f.meta=keep.meta;f.set=keep.set;f.stats=keep.stats;f.best=keep.best;f.stats.rebirths++;
   S=f;resetFight();
   save();toast('Вы переродились. Души: '+fmt(S.souls),'#7fa9bd');
+}
+
+/* ============ пропуск этапов после перерождения ============
+   Пропускаем только то, что герой прошёл бы с запасом: считаем по его нынешним характеристикам без навыков и эликсиров.
+   Дальше своего рекорда пропускать нельзя. */
+const SKIP_MIN=5,SKIP_BOSS_T=6,SKIP_DMG=.35;
+function skipEasy(s){
+  const dps=st.atk*st.aspd*(1+st.crit*(st.critDmg-1)),a=eATK(s),hit=x=>x*(1-st.def/(st.def+2*x))*(1-st.dodge),hits=t=>t<1?0:1+Math.floor((t-1)/1.5);
+  const mob=eHP(s)/dps,boss=7*eHP(s)/(dps*st.boss);
+  return boss<=SKIP_BOSS_T&&10*hits(mob)*hit(a)+hits(boss)*hit(a*1.6)<=st.hp*SKIP_DMG;
+}
+/* этап, на который можно перейти сразу (0 - пропускать нечего) */
+function skipTo(){
+  if(CV||!S.stats.rebirths)return 0;
+  let n=S.stage;while(n<S.best&&skipEasy(n))n++;
+  return n-S.stage>=SKIP_MIN?n:0;
+}
+/* проходим этапы разом: враги, боссы, золото, опыт, книги и вещи те же, что в обычном бою */
+function skipStages(){
+  const to=skipTo();if(!to)return null;
+  const o={from:S.stage,to,kills:0,gold:0,books:0,items:0,lv:S.char.lv,full:0,eq:0,best:null},gm=st.goldM*(S.buffs.gold>0?2:1),xm=elixXp()*(1+titleB('xp'));
+  for(let s=S.stage;s<to;s++){
+    let xp=0;
+    for(let i=s===o.from?Math.min(10,S.kill):0;i<=10;i++){
+      const boss=i===10,g=G(s)*1.5*(boss?8:1)*gm;
+      S.gold+=g;o.gold+=g;o.kills++;xp+=4*Math.pow(1.15,s-1)*(boss?8:1)*xm;
+      o.books+=boss?3*bookAmt(s):Math.random()<BOOK_P?bookAmt(s):0;
+      if(boss||Math.random()<.18){const it={slot:pick(TYPES),r:dropRank(s,boss)},res=receive(it);o.items++;if(res==='full')o.full++;else if(res==='equipped')o.eq++;if(!o.best||it.r>o.best.r)o.best=it;}
+    }
+    gainXp(xp,true);S.stats.bosses++;
+  }
+  S.books+=o.books;S.stats.gold+=o.gold;S.stats.kills+=o.kills;S.stage=to;S.kill=0;if(to>S.maxStage)S.maxStage=to;
+  o.lv=S.char.lv-o.lv;resetFight();save();return o;
+}
+function skipHud(){const n=skipTo(),b=$('skipBtn');if(b.hidden!==!n)b.hidden=!n;if(n&&b.dataset.n!==String(n)){b.dataset.n=n;b.innerHTML=SKIP_I+'<span>Пропустить до <b class="num">'+n+'</b> этапа</span>';}}
+function showSkip(o){
+  const m=$('modal'),b=$('modalBox'),row=(n,v)=>'<div><span>'+n+'</span><b class="num">'+v+'</b></div>';b.className='box';
+  b.innerHTML='<h2>Этап '+o.to+'</h2><p style="margin:0;color:var(--muted)">Герой прошёл '+(o.to-o.from)+' '+ru(o.to-o.from,['этап','этапа','этапов'])+' без остановки.</p><div class="stats" style="grid-template-columns:1fr">'
+    +row('Побеждено врагов',num(o.kills))+row('Золото','+'+fmt(o.gold))+row('Книги знаний','+'+num(o.books))+(o.lv?row('Новых уровней','+'+o.lv):'')+row('Найдено вещей',num(o.items))+(o.full?row('Не поместилось в сумку',num(o.full)):'')+(o.eq?row('Надето лучше прежних',num(o.eq)):'')+'</div>'
+    +(o.to<S.best?'<p style="margin:0">Потратьте золото и очки героя: чем он сильнее, тем дальше можно пропустить.</p>':'')+'<button class="btn pri" id="itClose">Продолжить</button>';
+  m.hidden=false;$('itClose').onclick=closeItem;m.onclick=e=>{if(e.target===m)closeItem();};
 }
 
 /* ============ оффлайн ============ */
@@ -3442,6 +3487,7 @@ $('skillbar').addEventListener('click',e=>{
 $('autoBtn').addEventListener('click',()=>{if(CV){const q=S.set.caveAuto;q[CV.c]=!q[CV.c];toast(q[CV.c]?'Автопрохождение включено':'Автопрохождение выключено: этот уровень последний');save();}else S.set.autoBoss=!S.set.autoBoss;hud();});
 $('pauseBtn').addEventListener('click',()=>{paused=!paused;hud();});
 $('speedBtn').addEventListener('click',()=>{const c=S.set.speed||1;S.set.speed=c===1?1.5:c===1.5?2:1;hud();});
+$('skipBtn').addEventListener('click',()=>{const o=skipStages();hud();if(o)showSkip(o);});
 $('caveBtn').addEventListener('click',()=>{if(CV)leaveCave();else setTab('caves');});
 $('bossBtn').addEventListener('click',()=>{bossCalled=true;hud();});
 $('panel').addEventListener('keydown',e=>{if(e.target.id==='nickIn'){e.stopPropagation();if(e.key==='Enter'||e.key==='Escape')e.target.blur();}});
@@ -3551,7 +3597,7 @@ function frame(now){
   lastDraw=now;
   if(now-lastHud>=50){hud();lastHud=now;}
   if(confirmKey&&Date.now()>confirmT){confirmKey='';renderPanel(true);}
-  if(now-lastPanel>1000&&!pressing){lastPanel=now;checkTitles();checkGifts();cloudTick();if(sealsNew&&$('modal').hidden){toast('Печати древних за пройденные уровни: +'+sealsNew,'#ffd98a');sealsNew=0;save();}if(wingsNew&&$('modal').hidden){wingsNew=false;if(S.eq.wings)tellWings();} /* ждём, пока закроют окно «пока вас не было» */renderPanel(false);
+  if(now-lastPanel>1000&&!pressing){lastPanel=now;checkTitles();checkGifts();skipHud();cloudTick();if(sealsNew&&$('modal').hidden){toast('Печати древних за пройденные уровни: +'+sealsNew,'#ffd98a');sealsNew=0;save();}if(wingsNew&&$('modal').hidden){wingsNew=false;if(S.eq.wings)tellWings();} /* ждём, пока закроют окно «пока вас не было» */renderPanel(false);
     for(const b of document.querySelectorAll('#modal:not([hidden]) [data-cost]'))b.disabled=S.gold<+b.dataset.cost;}
   if(now-lastSave>5000){lastSave=now;save();}
   drawPortrait(now); /* после панели, иначе холст мигнёт при её обновлении */
@@ -3571,7 +3617,7 @@ setTab(null);
 }
 cloudStart().then(()=>{if(tab==='souls')renderPanel(true);});
 requestAnimationFrame(t=>{last=t;lastDraw=t;requestAnimationFrame(frame);});
-window.__game={cloudSync,get cloud(){return cloud;},starSum,starDrop,upStar,canStar,STAR_COST,SETS,setRank,setVal,rebirthSk,SKR_COST,skV,CAVES,caveLoot,caveTop,caveStage,caveHP,caveATK,cavePass,enterCave,sweepCave,buyKey,upSock,sockCost,STONES,get CV(){return CV;},get S(){return S;},openArk,runArk,rollArk,startSpin,WHEEL,ARK_P,ARK_SELL,get spinning(){return !!spin;},step,calc:()=>st,recalc,buyUp,openSk,upSk,resetSk,skRefund,wearSk,bookCost,openCost,cast,SK,skDesc,get act(){return act;},get B(){return B;},TITLES,hasTitle,avOpen,avBuy,AV_REQ,myTitle,enhance,enhanceWings,costWing,openChest,buyElixir,buyMeta,costUp,costEnh,rebirth,soulGain,offline,fmt,G,eHP,eATK,get H(){return H;},get E(){return E;},receive,forge,FC:FORGE_COST,bagAdd,bagCount,dropRank,chestRank,itemName,itemStats,sellPrice,cd,gainXp,freePts,xpNeed};
+window.__game={skipTo,skipStages,skipEasy,cloudSync,get cloud(){return cloud;},starSum,starDrop,upStar,canStar,STAR_COST,SETS,setRank,setVal,rebirthSk,SKR_COST,skV,CAVES,caveLoot,caveTop,caveStage,caveHP,caveATK,cavePass,enterCave,sweepCave,buyKey,upSock,sockCost,STONES,get CV(){return CV;},get S(){return S;},openArk,runArk,rollArk,startSpin,WHEEL,ARK_P,ARK_SELL,get spinning(){return !!spin;},step,calc:()=>st,recalc,buyUp,openSk,upSk,resetSk,skRefund,wearSk,bookCost,openCost,cast,SK,skDesc,get act(){return act;},get B(){return B;},TITLES,hasTitle,avOpen,avBuy,AV_REQ,myTitle,enhance,enhanceWings,costWing,openChest,buyElixir,buyMeta,costUp,costEnh,rebirth,soulGain,offline,fmt,G,eHP,eATK,get H(){return H;},get E(){return E;},receive,forge,FC:FORGE_COST,bagAdd,bagCount,dropRank,chestRank,itemName,itemStats,sellPrice,cd,gainXp,freePts,xpNeed};
 </script>
 
 </body></html>
