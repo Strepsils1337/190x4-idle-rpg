@@ -435,6 +435,7 @@ textarea{width:100%;min-height:80px;font:13px monospace;user-select:text;-webkit
 .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#eb3442;box-shadow:0 0 0 1px #ffc980}
 #modal .prizeBox{align-items:center;text-align:center}.prizeIco{display:grid;place-items:center;width:128px;height:128px;border-radius:50%;background:radial-gradient(color-mix(in srgb,var(--rc) 45%,transparent),transparent 70%);animation:openpop .45s}.prizeIco .ico{font-size:92px}.prV{font-size:26px;color:#ffe3a6}.prizeBox .btn{width:100%}
 .giftList{display:grid;width:100%}.giftList>div{display:flex;align-items:center;gap:10px;padding:7px 2px;border-bottom:1px solid #ffffff12;text-align:left}.giftList span{flex:1;min-width:0}.giftList .ico{font-size:30px}.giftList b{color:#ffe3a6;font-size:18px}.giftBox p{margin:0}
+.keyB{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:8px}
 .caveLock{text-align:center;justify-items:center;display:grid;gap:8px}.caveLock>.ico{font-size:44px}
 #caveBtn{position:absolute;right:3.6%;top:74px;z-index:2;gap:6px}#caveBtn .ico{font-size:17px;color:#e6b94f}#caveBtn .dot{position:static;width:8px;height:8px}.pagehead>svg.ico{font-size:36px;color:#e6b94f}
 .cave{border-color:color-mix(in srgb,var(--rc) 35%,transparent)}.caveArt{position:relative;margin:-2px 0 9px;padding:26px 14px 11px;border:1px solid color-mix(in srgb,var(--rc) 45%,#1b1b1b);border-radius:4px;background:linear-gradient(90deg,#0a0d15e8,#0a0d1577 60%,#0a0d1520),var(--land) var(--cp)/200% 640%}.caveArt h3{text-shadow:0 2px 6px #000}.caveArt span{font-size:12px;color:#e3d9c4;text-shadow:0 1px 3px #000}.r5{--cp:100% 88%}.r2{--cp:0% 51%}.r4{--cp:0% 88%}
@@ -752,7 +753,7 @@ const NICK0='Берсерк',NICK_MAX=16;
 const cleanNick=x=>String(x).replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2060-\u2069<>]/g,'').replace(/\s+/g,' ').trim().slice(0,NICK_MAX)||NICK0;
 const esc=x=>String(x).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 function fresh(){return{v:1,me:{nick:NICK0,id:newId(),icon:0,frame:0,title:'',seen:[],own:null,gifts:[]},t:Date.now(),gold:0,souls:0,stage:1,maxStage:1,best:1,kill:0,
-  up:{atk:0,hp:0,def:0,crit:0,dodge:0,spd:0,gold:0},sk:Object.fromEntries(SKEYS.map(k=>[k,SK_START.includes(k)?1:0])),eqSk:[...SK_START],books:0,gems:0,arks:0,wg:[],keyK:0,keyS:0,stW:0,stA:0,stJ:0,caves:{day:'',best:{g:0,k:0,s:0},used:{g:0,k:0,s:0},buy:{k:0,s:0}},sock:Object.fromEntries(SLOTS.map(k=>[k,0])),wheel:{day:'',pend:-1},
+  up:{atk:0,hp:0,def:0,crit:0,dodge:0,spd:0,gold:0},sk:Object.fromEntries(SKEYS.map(k=>[k,SK_START.includes(k)?1:0])),eqSk:[...SK_START],books:0,gems:0,arks:0,wg:[],keyK:0,keyS:0,stW:0,stA:0,stJ:0,caves:{day:'',best:{g:0,k:0,s:0},used:{g:0,k:0,s:0}},sock:Object.fromEntries(SLOTS.map(k=>[k,0])),wheel:{day:'',pend:-1},
   enh:Object.fromEntries(SLOTS.map(k=>[k,0])),eq:Object.fromEntries(SLOTS.map(k=>[k,null])),
   inv:[],buffs:{gold:0,atk:0,xp:0},meta:{off:0,bag:0},char:{lv:1,xp:0,pts:{atk:0,hp:0,def:0,crit:0,dodge:0,spd:0,gold:0}},
   set:{bagBy:'rar',bagDir:-1,autoEquip:true,autoBoss:true,buy:1,speed:1,autoSk:Object.fromEntries(SKEYS.map(k=>[k,true]))},rate:{gold:0,kills:0,xp:0},
@@ -2812,7 +2813,7 @@ const CAVES={
   k:{n:'Пещера знаний',boss:'Хранитель знаний',realm:2,c:'#b9a7ff',key:'keyK',price:50},
   s:{n:'Пещера драгоценностей',boss:'Хранитель самоцветов',realm:4,c:'#ffb46a',key:'keyS',price:100}
 };
-const CAVE_MAX=100,CAVE_FREE=3,CAVE_BUY=5,CAVE_TIME=60;
+const CAVE_MAX=100,CAVE_FREE=3,CAVE_TIME=60;
 const caveStage=l=>Math.round(15+(l-1)*3.3); /* 1-й уровень как 15 этап, 100-й как 342-й */
 const caveHP=l=>eHP(caveStage(l))*12,caveATK=l=>eATK(caveStage(l))*1.6;
 const caveOpen=()=>S.best>=15&&S.stats.rebirths>=1;
@@ -2826,8 +2827,8 @@ function upSock(sl,all){
 const caveLoot=(c,l)=>c==='g'?{k:'gems',v:Math.round(10+.9*l),n:'Алмазы',ico:'gem'}
   :c==='k'?{k:'books',v:Math.round((50+10*l+.4*l*l)/10)*10,n:'Книги знаний',ico:'t_skills'}
   :(()=>{const t='WAJ'[(l-1)%3],q=STONES[t];return {k:q.k,v:Math.round(5+.45*l),n:q.n,ico:q.k};})();
-/* новый день: бесплатные проходы и покупка ключей начинаются заново */
-function caveDay(){const d=dayKey();if(S.caves.day!==d){S.caves.day=d;S.caves.used={g:0,k:0,s:0};S.caves.buy={k:0,s:0};}}
+/* новый день: бесплатные проходы начинаются заново */
+function caveDay(){const d=dayKey();if(S.caves.day!==d){S.caves.day=d;S.caves.used={g:0,k:0,s:0};}}
 const caveFree=c=>{caveDay();return Math.max(0,CAVE_FREE-S.caves.used[c]);};
 const cavePass=c=>caveFree(c)+(CAVES[c].key?S[CAVES[c].key]:0);
 function caveSpend(c){if(caveFree(c)>0)S.caves.used[c]++;else if(CAVES[c].key&&S[CAVES[c].key]>0)S[CAVES[c].key]--;else return false;return true;}
@@ -2871,9 +2872,9 @@ function sweepCave(c,l,n){
   let k=0,r=caveLoot(c,l);while(k<n&&caveSpend(c)){S[r.k]+=r.v;k++;}
   if(k){save();hud();toast((k>1?'Зачистка ×'+k+'. ':'Зачистка. ')+lootTxt(r,r.v*k),CAVES[c].c);}return k;
 }
-function buyKey(c){
-  const q=CAVES[c];caveDay();if(!q.key||S.caves.buy[c]>=CAVE_BUY||S.gems<q.price)return false;
-  S.gems-=q.price;S.caves.buy[c]++;S[q.key]++;save();return true;
+function buyKey(c,n){
+  const q=CAVES[c],k=n||1;if(!q.key||S.gems<q.price*k)return false;
+  S.gems-=q.price*k;S[q.key]+=k;save();return true;
 }
 function paneCaves(){
   if(!caveOpen())return '<div class="card caveLock">'+ico('lock')+'<h3>Пещеры закрыты</h3><p>Они откроются навсегда, когда вы дойдёте до 15 этапа и один раз переродитесь.</p><div class="stats num" style="grid-template-columns:1fr"><div><span>Лучший этап</span><b>'+S.best+' / 15</b></div><div><span>Перерождения</span><b>'+S.stats.rebirths+' / 1</b></div></div></div>';
@@ -2889,9 +2890,8 @@ function paneCaves(){
   }).join('')+'<div class="card"><p>Проход тратится только за победу или зачистку. Зачистить можно любой уровень не выше рекорда. Новые уровни открываются по порядку. Бесплатные проходы обновляются в полночь. Рекорды и камни остаются после перерождения.</p><p>Камни чередуются по уровням: рубин, изумруд, аметист. Вставляют и улучшают их в окне вещи на вкладке «Герой».</p></div>';
 }
 function shopKeys(){
-  caveDay();
-  return Object.keys(CAVES).filter(c=>CAVES[c].key).map(c=>{const q=CAVES[c],left=CAVE_BUY-S.caves.buy[c];
-    return '<div class="card"><div class="row"><div class="lead">'+'<div class="icb" style="--rc:'+q.c+'">'+ico(q.key)+'</div><div><div class="t">Ключ: '+q.n.toLowerCase()+' · '+S[q.key]+'</div><div class="s">Один проход сверх бесплатных. Сегодня можно купить: '+left+'</div></div></div><button class="btn pri num" data-a="key:'+c+'" '+(left>0&&S.gems>=q.price?'':'disabled')+'>'+(left>0?'Купить<small>'+ico('gem')+' '+q.price+'</small>':'Завтра')+'</button></div></div>';}).join('')
+  return Object.keys(CAVES).filter(c=>CAVES[c].key).map(c=>{const q=CAVES[c],bt=(n,pri)=>'<button class="btn'+(pri?' pri':'')+' num" data-a="key:'+c+':'+n+'" '+(S.gems>=q.price*n?'':'disabled')+'>×'+n+'<small>'+ico('gem')+' '+num(q.price*n)+'</small></button>';
+    return '<div class="card"><div class="row"><div class="lead"><div class="icb" style="--rc:'+q.c+'">'+ico(q.key)+'</div><div><div class="t">Ключ: '+q.n.toLowerCase()+'</div><div class="s">Один проход сверх бесплатных. У вас: <b class="num">'+num(S[q.key])+'</b></div></div></div></div><div class="keyB">'+bt(1,1)+bt(5)+bt(10)+'</div></div>';}).join('')
     +'<div class="card"><p>Ключи не сгорают и остаются после перерождения. В пещеру алмазов ходят только по бесплатным проходам.</p></div>';
 }
 /* гнездо камня в окне вещи */
@@ -3235,7 +3235,7 @@ $('panel').addEventListener('click',e=>{
     case 'cvgo':enterCave(x,caveLvl(x));return;
     case 'cvsw':sweepCave(x,caveLvl(x),+y);break;
     case 'keys':shopTab='keys';setTab('shop');return;
-    case 'key':buyKey(x);break;
+    case 'key':buyKey(x,+y);break;
     case 'bagmenu':bagMenu=!bagMenu;break;
     case 'bagsort':S.set.bagBy=x;S.set.bagDir=+y;bagMenu=false;break;
     case 'fslot':forgeSlot=x;break;
