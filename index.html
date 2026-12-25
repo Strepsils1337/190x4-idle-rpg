@@ -436,7 +436,7 @@ textarea{width:100%;min-height:80px;font:13px monospace;user-select:text;-webkit
 .giftList{display:grid;width:100%}.giftList>div{display:flex;align-items:center;gap:10px;padding:7px 2px;border-bottom:1px solid #ffffff12;text-align:left}.giftList span{flex:1;min-width:0}.giftList .ico{font-size:30px}.giftList b{color:#ffe3a6;font-size:18px}.giftBox p{margin:0}
 .arkList{display:grid;font-size:13px}.arkList>div{display:grid;grid-template-columns:1fr auto 52px;gap:8px;align-items:center;padding:3px 2px;border-bottom:1px solid #ffffff10}.arkList span{display:flex;align-items:center;gap:8px;color:var(--rc)}.arkList span .ico{font-size:23px}.arkList i{font-style:normal;color:var(--muted);font-size:12px}.arkList>div>b{text-align:right}.arkList .cap{color:var(--muted);font-size:11px}.arkList .cap b{font-weight:400}.arkBox p{margin:0;font-style:italic;color:#c9bda6;font-size:13px}
 #modal .arkShow{align-items:center;text-align:center;overflow:hidden auto;gap:8px;background:radial-gradient(circle at 50% 38%,#1b2350,#080a16 70%) padding-box,var(--rim) border-box}#arkCv{width:min(100%,360px,44dvh);aspect-ratio:1;flex:none;cursor:pointer}.arkRes{min-height:122px;flex:none;opacity:0;transform:translateY(8px)}.arkRes h2{font-size:23px}.arkRes .rar{font-weight:700}.arkRes p{margin:4px 0 0}.arkBtns{display:grid;gap:8px;width:100%;min-height:92px;align-content:end;opacity:0}.arkRes.in,.arkBtns.in{opacity:1;transform:none;transition:opacity .35s,transform .35s}
-#modal .wgLine{font-size:12px;color:#b9d6c0;line-height:1.45}.wgStats .cap>span:first-child{font-size:14px;font-weight:600}.wgStats>div{padding-block:4px}.wgStats.one>div{grid-template-columns:1fr auto}.wgStats.one>div>:last-child{display:none}.wgGrid button{position:relative}.wgGrid em{position:absolute;top:3px;left:0;right:0;font:600 9px/1 var(--body);color:#fff;text-shadow:0 1px 2px #000,0 0 4px #000}.wgGrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}.wgGrid button{display:grid;justify-items:center;gap:1px;padding:3px 0 5px;min-width:0;color:var(--rc);background:#0b0f18;border:1px solid var(--rc);border-radius:4px;font:600 10px/1.1 var(--body);cursor:pointer}.wgGrid img{width:min(100%,46px)}.wgGrid .on{box-shadow:0 0 0 2px #ffe3a6;background:#1d2438}.wgGrid .no{border-color:#333845;color:#7d8493}.wgGrid .no img{filter:grayscale(1) brightness(.35)}
+#modal .wgLine{font-size:12px;color:#b9d6c0;line-height:1.45}.wgStats .cap>span:first-child{font-size:14px;font-weight:600}.wgStats>div{padding-block:3px}.wgStats.one>div{grid-template-columns:1fr auto}.wgStats.one>div>:last-child{display:none}.wgGrid button{position:relative}.wgGrid em{position:absolute;top:3px;left:0;right:0;font:600 9px/1 var(--body);color:#fff;text-shadow:0 1px 2px #000,0 0 4px #000}.wgGrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}.wgGrid button{display:grid;justify-items:center;gap:1px;padding:3px 0 5px;min-width:0;color:var(--rc);background:#0b0f18;border:1px solid var(--rc);border-radius:4px;font:600 10px/1.1 var(--body);cursor:pointer}.wgGrid img{width:min(100%,46px);margin:-3px 0 -5px}.wgGrid .on{box-shadow:0 0 0 2px #ffe3a6;background:#1d2438}.wgGrid .no{border-color:#333845;color:#7d8493}.wgGrid .no img{filter:grayscale(1) brightness(.35)}
 @media(max-height:560px) and (orientation:landscape){#modal .arkShow{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:1fr 1fr;width:min(640px,94vw)}#arkCv{grid-row:1/3;width:min(74dvh,46vw)}.arkRes{align-self:end}.arkBtns{align-self:start}}
 .rcell{display:grid;gap:4px;min-width:0;padding:0;border:0;background:none;color:var(--fg);font:500 12px/1.2 var(--body);cursor:pointer}.rcell .cell{display:block}.rcell .cap{text-align:center;color:#d8cdb8}
 .resTxt{display:grid;gap:3px;font-size:14px}.resTxt b{color:#deb77b;font-size:12px}.resTxt p{margin:0 0 7px}
@@ -603,8 +603,10 @@ const SLOTS=['weapon','helmet','armor','amulet','cloak','gloves','boots','ring',
 const TYPES=['weapon','helmet','armor','amulet','cloak','gloves','boots','ring'];
 const typeOf=sl=>sl==='ring2'?'ring':sl;
 const slotsOf=type=>SLOTS.filter(sl=>typeOf(sl)===type);
-const NO_ENH='wings'; /* крылья не точатся и не выпадают: первые выдаются за этап WINGS_ST */
+const NO_ENH='wings'; /* крылья не точатся за золото и не выпадают: первые выдаются за этап WINGS_ST */
 const WINGS_ST=100;
+/* заточка крыльев за алмазы: прибавка за уровень к их собственным свойствам, предел и цена */
+const W_ENH=.03,W_ENH_MAX=30,costWing=l=>Math.round(10*Math.pow(1.15,l))*10;
 /* крылья множат итоговые характеристики, поэтому полезны на любом этапе: ранг -> [атака, здоровье и защита, урон по боссам, золото] в % */
 const WING_S=[[15,15,10,20],[20,20,15,30],[27,27,20,40],[35,35,28,55],[46,46,37,75],[60,60,50,100],[78,78,65,130],[100,100,85,165],[130,130,110,210],[170,170,145,265],[220,220,190,330],[280,280,240,410],[350,350,300,500]];
 const SLOT_N={amulet:'Амулет',cloak:'Плащ',ring2:'Кольцо',wings:'Крылья',weapon:'Оружие',helmet:'Шлем',armor:'Броня',gloves:'Перчатки',boots:'Сапоги',ring:'Кольцо'};
@@ -630,7 +632,7 @@ function itemStats(it,em){
     case 'armor':return [['def',6*M*e],['hp',12*M*e]];
     case 'amulet':return [['dmg',.02*(r+1)*e],['hp',20*M*e]];
     case 'cloak':return [['hp',30*M*e],['dodge',(.01+.005*r)*e]];
-    case 'wings':{const [a,b,c,d]=WING_S[r];return [['atkP',a/100],['hpP',b/100],['defP',b/100],['boss',c/100],['goldP',d/100]];}
+    case 'wings':{const [a,b,c,d]=WING_S[r];return [['atkP',a],['hpP',b],['defP',b],['boss',c],['goldP',d]].map(([k,v])=>[k,v/100*e]);}
     case 'gloves':return [['atk',3*M*e],['def',2*M*e]];
     case 'boots':return [['aspd',(.02+.015*r)*e],['gold',.03*(r+1)*e]];
     default:return [['crit',(.01+.01*r)*e],['dmg',.03*(r+1)*e]];
@@ -789,7 +791,7 @@ function migrate(s){
   for(const k of SKEYS)s.sk[k]=Math.max(SK_START.includes(k)?1:0,Math.min(SK_MAX,Math.floor(s.sk[k])));
   s.books=Math.max(0,Math.floor(s.books));s.gems=Math.max(0,Math.floor(s.gems));s.arks=Math.max(0,Math.floor(s.arks));
   s.wg=[...new Set([...s.wg,...(s.eq.wings?[s.eq.wings.r]:[])].filter(r=>Number.isInteger(r)&&r>=0&&r<RAR.length))].sort((a,b)=>a-b);
-  s.wheel.day=String(s.wheel.day);s.wheel.pend=Math.max(-1,Math.floor(s.wheel.pend));
+  s.enh.wings=Math.max(0,Math.min(W_ENH_MAX,Math.floor(s.enh.wings)));s.wheel.day=String(s.wheel.day);s.wheel.pend=Math.max(-1,Math.floor(s.wheel.pend));
   { /* в бою ровно четыре разных открытых навыка */
     const ok=[...new Set(s.eqSk)].filter(k=>SK[k]&&s.sk[k]>0).slice(0,4);
     for(const k of SK_START)if(ok.length<4&&!ok.includes(k))ok.push(k);
@@ -873,7 +875,7 @@ const offCap=()=>(3+S.meta.off)*3600;
 const bagCap=()=>50+10*S.meta.bag;
 const soulMul=()=>1+0.05*S.souls;
 
-const DODGE_MAX=.6,enhMul=sl=>sl===NO_ENH?1:1+.1*S.enh[sl];
+const DODGE_MAX=.6,enhMul=sl=>1+(sl===NO_ENH?W_ENH:.1)*S.enh[sl];
 let st={};
 function calc(){
   const t={atkP:0,hpP:0,defP:0,boss:0,goldP:0,dodge:0,atk:0,hp:0,def:0,aspd:0,gold:0,crit:0,dmg:0,cdmg:0};
@@ -1202,6 +1204,11 @@ function wearSk(k,i){
   const j=S.eqSk.indexOf(k);
   if(j>=0)S.eqSk[j]=S.eqSk[i];else cd[k]=SK[k].cd; /* новый навык начинает с перезарядки */
   S.eqSk[i]=k;
+}
+/* уровень заточки принадлежит ячейке: он остаётся, если надеть другие крылья */
+function enhanceWings(){
+  const l=S.enh.wings,c=costWing(l);if(!S.eq.wings||l>=W_ENH_MAX||S.gems<c)return false;
+  S.gems-=c;S.enh.wings++;recalc();save();return true;
 }
 function enhance(sl){
   if(sl===NO_ENH||S.enh[sl]>=ENH_MAX)return;
@@ -2443,6 +2450,7 @@ function showItem(from,sl,r){
   b.className='box itBox';b.innerHTML=h+'<button class="btn" id="itClose">Закрыть</button>';m.hidden=false;
   $('itClose').onclick=closeItem;m.onclick=e=>{if(e.target===m)closeItem();};
   b.querySelectorAll('[data-wg]').forEach(x=>x.onclick=()=>showItem('eq','wings',+x.dataset.wg));
+  if($('wgEnh'))$('wgEnh').onclick=()=>{if(!enhanceWings())return;const y=b.scrollTop;showItem('eq','wings');b.scrollTop=y;renderPanel(true);hud();$('wgEnh')?.focus({preventScroll:true});};
   if($('wgWear'))$('wgWear').onclick=e=>{S.eq.wings={slot:'wings',r:+e.currentTarget.dataset.r};recalc();save();hud();showItem('eq','wings');renderPanel(true);};
   if($('itEnhBtn'))$('itEnhBtn').onclick=()=>{enhance(sl);showItem('eq',sl);renderPanel(true);hud();};
   b.querySelectorAll('[data-wear]').forEach(x=>x.onclick=()=>{wearItem(x.dataset.wear,r);closeItem();hud();});
@@ -2463,7 +2471,7 @@ const BAG_RES=[
   {k:'gold',n:'Золото',f:'Золото',ico:'gold',c:'#e6b94f',from:'Выпадает с монстров и боссов, выручается за проданные вещи.',use:'Улучшения, навыки, заточка, сундуки и ковка.',go:['hero','К улучшениям']},
   {k:'books',n:'Книги',f:'Книги знаний',ico:'t_skills',c:'#7fb4ff',from:'Иногда выпадают с монстров, с боссов всегда.',use:'Повышение уровня навыков.',go:['skills','К навыкам']},
   {k:'souls',n:'Души',f:'Души',ico:'souls',c:'#4fd6c4',from:'Даются за перерождение, начиная с 15 этапа.',use:'Каждая душа усиливает героя, тратить их не нужно.',go:['souls','К душам']},
-  {k:'gems',n:'Алмазы',f:'Алмазы',ico:'gem',c:'#6fa8ff',from:'Колесо фортуны и Ларец Падшего Серафима.',use:'Вращения колеса фортуны.',go:['shop','К колесу фортуны']},
+  {k:'gems',n:'Алмазы',f:'Алмазы',ico:'gem',c:'#6fa8ff',from:'Колесо фортуны и Ларец Падшего Серафима.',use:'Заточка крыльев и вращения колеса фортуны.',go:['shop','К колесу фортуны']},
   {k:'arks',n:'Ларец',ico:'ark',c:'#ffd34d',f:'Ларец Падшего Серафима'}
 ];
 let bagTab='all';
@@ -2711,12 +2719,14 @@ function runArk(force){
 /* окно ячейки крыльев: коллекция и сравнение выбранных крыльев с надетыми */
 function wingView(sel){
   const on=eqRank('wings'),r=sel>=0?sel:Math.max(0,on),has=S.wg.includes(r),same=r===on;
-  const P=itemStats({slot:'wings',r}),Q=on>=0?itemStats({slot:'wings',r:on}):null;
+  const lv=S.enh.wings,em=enhMul('wings'),up=same&&lv<W_ENH_MAX,P=itemStats({slot:'wings',r},em),Q=up?itemStats({slot:'wings',r},em+W_ENH):!same&&on>=0?itemStats({slot:'wings',r:on},em):null,c=costWing(lv);
   return '<div class="wgGrid">'+RAR.map((q,i)=>'<button data-wg="'+i+'" style="--rc:'+q.c+'" class="'+(S.wg.includes(i)?'':'no')+(i===r?' on':'')+'" aria-pressed="'+(i===r)+'" aria-label="'+q.n+(i===on?', надеты':S.wg.includes(i)?', есть':', нет')+'"><img alt="" src="'+wingPic(i)+'"><span>'+(RAR_S[i]||q.n)+'</span>'+(i===on?'<em>надеты</em>':'')+'</button>').join('')+'</div>'
-    +'<div class="itStats num wgStats'+(same?' one':'')+'"><div class="cap"><span style="color:'+RAR[r].c+'">'+itemName({slot:'wings',r})+'</span><span>'+(same?'Надеты':'Эти')+'</span><span>'+(same?'':'Надето')+'</span></div>'
-    +P.map(([k,v],i)=>'<div><span>'+STAT_L[k]+'</span><b class="'+(same?'':!Q||v>Q[i][1]?'up':'dn')+'">'+STAT_V[k](v)+'</b><b>'+(same?'':Q?STAT_V[k](Q[i][1]):'—')+'</b></div>').join('')+'</div>'
-    +'<button class="btn pri" id="wgWear" data-r="'+r+'" '+(has&&!same?'':'disabled')+'>'+(same?'Уже надеты':has?'Надеть':r?'Нет в коллекции':'Выдаются за '+WINGS_ST+' этап')+'</button>'
-    +'<div class="s mxd">'+(has?'Собрано '+S.wg.length+' из '+RAR.length+'. Проценты множат итоговые характеристики героя.':r?'Лежат в Ларце Падшего Серафима, шанс '+pct(ARK_P[r])+'.':'Ваш рекорд: '+S.best+' этап.')+'</div>';
+    +'<div class="itStats num wgStats'+(same&&!up?' one':'')+'"><div class="cap">'+(same?'<span>Свойства</span>':'<span style="color:'+RAR[r].c+'">'+itemName({slot:'wings',r})+'</span>')+'<span>'+(same?'Сейчас':'Эти')+'</span><span>'+(up?'После заточки':same?'':'Надето')+'</span></div>'
+    +P.map(([k,v],i)=>'<div><span>'+STAT_L[k]+'</span><b class="'+(same?'':!Q||v>Q[i][1]?'up':'dn')+'">'+STAT_V[k](v)+'</b><b class="'+(up?'up':'')+'">'+(Q?STAT_V[k](Q[i][1]):same?'':'—')+'</b></div>').join('')+'</div>'
+    +(same?'<div class="itEnh"><div class="hdr"><b>Заточка крыльев</b><b class="num">+'+lv+' / '+W_ENH_MAX+'</b></div><span class="xp"><i style="width:'+(lv/W_ENH_MAX*100)+'%"></i></span></div>'
+        +(up?'<button class="btn pri num" id="wgEnh" '+(S.gems>=c?'':'disabled')+'>Заточить до +'+(lv+1)+'<small>'+ico('gem')+' '+num(c)+(S.gems>=c?'':' · у вас '+num(S.gems))+'</small></button>':'<div class="s mxd">Максимальная заточка</div>')
+      :'<button class="btn pri" id="wgWear" data-r="'+r+'" '+(has?'':'disabled')+'>'+(has?'Надеть':r?'Нет в коллекции':'Выдаются за '+WINGS_ST+' этап')+'</button>')
+    +'<div class="s mxd">'+(has?'Собрано '+S.wg.length+' из '+RAR.length+'. Заточка даёт +'+Math.round(W_ENH*100)+'% к свойствам за уровень и остаётся, если сменить крылья.':r?'Лежат в Ларце Падшего Серафима, шанс '+pct(ARK_P[r])+'.':'Ваш рекорд: '+S.best+' этап.')+'</div>';
 }
 
 /* ============ подарки по ID ============
@@ -3143,7 +3153,7 @@ setTab(null);
   if(S.wheel.pend>=0){const o=givePrize(true);if(o)toast('Колесо фортуны: '+o.w.n+' '+o.v,'#e9be74');}
 }
 requestAnimationFrame(t=>{last=t;lastDraw=t;requestAnimationFrame(frame);});
-window.__game={get S(){return S;},openArk,runArk,rollArk,startSpin,WHEEL,ARK_P,ARK_SELL,get spinning(){return !!spin;},step,calc:()=>st,recalc,buyUp,openSk,upSk,resetSk,skRefund,wearSk,bookCost,openCost,cast,SK,skDesc,get act(){return act;},get B(){return B;},TITLES,hasTitle,avOpen,avBuy,AV_REQ,myTitle,enhance,openChest,buyElixir,buyMeta,costUp,costEnh,rebirth,soulGain,offline,fmt,G,eHP,eATK,get H(){return H;},get E(){return E;},receive,forge,FC:FORGE_COST,bagAdd,bagCount,dropRank,chestRank,itemName,itemStats,sellPrice,cd,gainXp,freePts,xpNeed};
+window.__game={get S(){return S;},openArk,runArk,rollArk,startSpin,WHEEL,ARK_P,ARK_SELL,get spinning(){return !!spin;},step,calc:()=>st,recalc,buyUp,openSk,upSk,resetSk,skRefund,wearSk,bookCost,openCost,cast,SK,skDesc,get act(){return act;},get B(){return B;},TITLES,hasTitle,avOpen,avBuy,AV_REQ,myTitle,enhance,enhanceWings,costWing,openChest,buyElixir,buyMeta,costUp,costEnh,rebirth,soulGain,offline,fmt,G,eHP,eATK,get H(){return H;},get E(){return E;},receive,forge,FC:FORGE_COST,bagAdd,bagCount,dropRank,chestRank,itemName,itemStats,sellPrice,cd,gainXp,freePts,xpNeed};
 </script>
 
 </body></html>
