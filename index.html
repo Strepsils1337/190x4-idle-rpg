@@ -710,7 +710,7 @@ const SK_OPEN=[0,1e4,2.5e5,5e6,2.5e8,2e10,5e12,2e15];
 /* рост с уровнем: до 30 быстрый, дальше спокойнее */
 const lvR=(l,a,b)=>1+a*(Math.min(l,30)-1)+b*Math.max(0,l-30);
 /* перерождение навыка: +50% от базовой силы за каждое, цена в печатях древних */
-const SKR_MAX=5,SKR_COST=[1,1,2,2,3],SKR_UP=.5;
+const SKR_MAX=5,SKR_COST=[1,1,2,2,3],SKR_UP=.5,SKR_BOOK=.1; /* SKR_BOOK: насколько дороже книги за каждое перерождение */
 let skrView=null; /* для описания «что станет»: число перерождений вместо настоящего */
 const skM=k=>1+SKR_UP*(skrView??(S.skr[k]||0));
 const skV={ /* сила навыка k на уровне l */
@@ -1205,7 +1205,7 @@ function step(dt){
 /* ============ покупки ============ */
 const costUp=(k,l)=>UP[k].base*Math.pow(UP[k].g,l);
 const openCost=k=>SK_OPEN[SK[k].r];
-const bookCost=(k,l)=>Math.round((3+.02*l*l)*(1+.35*SK[k].r)); /* книг за следующий уровень */
+const bookCost=(k,l)=>Math.round((3+.02*l*l)*(1+.35*SK[k].r)*(1+SKR_BOOK*S.skr[k])); /* книг за следующий уровень */
 const costEnh=(sl)=>25*G(S.maxStage)*Math.pow(1.28,S.enh[sl]);
 const costOff=()=>200*G(S.maxStage)*Math.pow(1.9,S.meta.off);
 const costBag=()=>60*G(S.maxStage)*Math.pow(1.7,S.meta.bag);
@@ -2608,10 +2608,10 @@ let skSel='cleave';
 /* блок перерождения под навыком */
 function skrBlock(k){
   const n=S.skr[k],l=S.sk[k],stars='<span class="starT">'+'★'.repeat(n)+'<i>'+'★'.repeat(SKR_MAX-n)+'</i></span>';
-  if(n>=SKR_MAX)return '<div class="skr"><div class="hdr"><b>Перерождение</b>'+stars+'</div><div class="s">Все перерождения пройдены: сила навыка +'+n*50+'%.</div></div>';
+  if(n>=SKR_MAX)return '<div class="skr"><div class="hdr"><b>Перерождение</b>'+stars+'</div><div class="s">Все перерождения пройдены: сила навыка +'+n*50+'%, прокачка дороже на '+Math.round(n*SKR_BOOK*100)+'%.</div></div>';
   const c=SKR_COST[n],ready=l>=SK_MAX,sure=confirmKey==='skr:'+k;let d='';
   if(ready){skrView=n+1;d='<div class="s next">Снова на 100 уровне: '+skDesc(k,SK_MAX)+'.</div>';skrView=null;}
-  return '<div class="skr"><div class="hdr"><b>Перерождение</b>'+stars+'</div><div class="s">Уровень вернётся к 1, а сила навыка навсегда станет больше: +'+n*50+'% → <b class="up">+'+(n+1)*50+'%</b> от базовой.</div>'+d
+  return '<div class="skr"><div class="hdr"><b>Перерождение</b>'+stars+'</div><div class="s">Уровень вернётся к 1, а сила навыка навсегда станет больше: +'+n*50+'% → <b class="up">+'+(n+1)*50+'%</b> от базовой. Прокачка станет дороже: +'+Math.round((n+1)*SKR_BOOK*100)+'% книг.</div>'+d
     +'<button class="btn num'+(sure?' red':ready&&S.seal>=c?' pri':'')+'" data-a="skr:'+k+'" '+(ready&&S.seal>=c?'':'disabled')+'>'+(sure?'Точно? Уровень станет 1':ready?'Переродить навык':'Нужен 100 уровень')+'<small>'+ico('seal')+' '+c+' · есть '+num(S.seal)+'</small></button></div>';
 }
 function skStars(k){return S.skr[k]?'<s class="stars">'+'★'.repeat(S.skr[k])+'</s>':'';}
