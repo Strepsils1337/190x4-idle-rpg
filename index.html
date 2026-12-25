@@ -444,6 +444,8 @@ textarea{width:100%;min-height:80px;font:13px monospace;user-select:text;-webkit
 .dst{position:absolute;left:50%;transform:translateX(-50%);bottom:15px;text-decoration:none;white-space:nowrap;font-size:clamp(9px,calc(var(--ds,60px)*.17),14px);line-height:1;letter-spacing:-1px;background:#070910c0;border-radius:3px;padding:1px 3px}
 .setBox{display:grid;gap:6px}.setIco{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:3px}.setIco span{position:relative;display:grid;place-items:center;aspect-ratio:1;border:1px solid var(--rc);border-radius:3px;background:#0b0f18}.setIco .ico{font-size:26px;max-width:92%}.setIco em{position:absolute;bottom:0;right:1px;font:700 8px/1.1 var(--body);color:var(--rc);text-shadow:0 0 3px #000,0 1px 2px #000}
 .setLine{display:flex;gap:9px;align-items:center;font-size:13px;color:var(--muted);padding:4px 0;border-top:1px solid #ffffff12}.setLine>b{flex:none;display:grid;place-items:center;width:25px;height:25px;border:1px solid #4a4437;border-radius:50%}.setLine.on{color:var(--fg)}.setLine.on>b{border-color:#d9a64e;color:#ffe0a0}.setLine em{font-style:normal;font-weight:700}.setLine small{display:block;color:var(--muted);font-size:11.500px}
+.cloudB{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:7px}.cloudB .pri{grid-column:1/-1}.cloudIn{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px;margin-top:9px}.cloudIn input{min-width:0;padding:9px 11px;font:600 16px/1.2 var(--body);color:var(--fg);background:#0b0f18;border:1px solid #6b5a40;border-radius:4px}.warn{color:#f0a58a}
+.cloudBox{text-align:center}.cloudBox p{margin:0}.cloudCode{padding:14px 8px;font-size:clamp(17px,5.3vw,22px);font-weight:700;letter-spacing:.04em;white-space:nowrap;color:#ffe3a6;background:#0b0f18;border:1px solid #b08a54;border-radius:4px;user-select:all}.heroPick{text-align:left;padding:10px 12px;border:1px solid #4a4437;border-radius:4px}
 .caveLock{text-align:center;justify-items:center;display:grid;gap:8px}.caveLock>.ico{font-size:44px}
 #caveBtn{position:absolute;right:3.6%;top:74px;z-index:2;gap:6px}#caveBtn .ico{font-size:17px;color:#e6b94f}#caveBtn .dot{position:static;width:8px;height:8px}.pagehead>svg.ico{font-size:36px;color:#e6b94f}
 .cave{border-color:color-mix(in srgb,var(--rc) 35%,transparent)}.caveArt{position:relative;margin:-2px 0 9px;padding:26px 14px 11px;border:1px solid color-mix(in srgb,var(--rc) 45%,#1b1b1b);border-radius:4px;background:linear-gradient(90deg,#0a0d15e8,#0a0d1577 60%,#0a0d1520),var(--land) var(--cp)/200% 640%}.caveArt h3{text-shadow:0 2px 6px #000}.caveArt span{font-size:12px;color:#e3d9c4;text-shadow:0 1px 3px #000}.r5{--cp:100% 88%}.r2{--cp:0% 51%}.r4{--cp:0% 88%}
@@ -3115,6 +3117,100 @@ function shopPerm(){
    +(S.meta.bag>=BAG_MAX?'<span class="s">Максимум</span>':'<button class="btn pri num" data-a="meta:bag" '+(canB(bc)?'':'disabled')+'>+10 мест<small>'+fmt(bc)+'</small></button>')+'</div></div>';
   return h;
 }
+/* ============ облако ============
+   Код и номер версии лежат отдельно от сохранения, чтобы код не попал в текст, который игрок кому-то перешлёт. */
+const CLOUD_KEY='chyorny-berserk-cloud',CLOUD_EVERY=120e3;
+let cloud=null,cloudUp=null,cloudBusy=false,cloudAsk=null,cloudBad=false,cloudNext=0; /* cloudUp: есть ли сервер (null - ещё не знаем) */
+const cloudRead=()=>{try{const c=JSON.parse(localStorage.getItem(CLOUD_KEY));return c&&c.code?c:null;}catch(e){return null;}};
+function cloudWrite(c){cloud=c;try{if(c)localStorage.setItem(CLOUD_KEY,JSON.stringify(c));else localStorage.removeItem(CLOUD_KEY);}catch(e){}}
+const cloudDev=(()=>{const k=CLOUD_KEY+'-dev';try{let d=localStorage.getItem(k);if(!d)localStorage.setItem(k,d=newId()+newId());return d;}catch(e){return '';}})();
+async function cloudCall(m,b,keep){
+  const q=await fetch('api/'+m,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({...b,dev:cloudDev}),keepalive:!!keep,signal:keep?undefined:AbortSignal.timeout(20000)});
+  let o=null;try{o=await q.json();}catch(e){}
+  return {st:q.status,o:o||{}};
+}
+async function cloudStart(){
+  cloud=cloudRead();
+  try{const q=await fetch('api/ping',{cache:'no-store'});cloudUp=q.ok&&(await q.json()).ok===true;}catch(e){cloudUp=false;}
+  if(!cloudUp||!cloud)return;
+  try{const {st:c,o}=await cloudCall('info',{code:cloud.code});
+    if(c===404)return cloudLost();
+    if(c!==200){cloudBad=true;return;}
+    if(o.rev===cloud.rev||o.mine){cloudWrite({...cloud,rev:o.rev,at:o.at});cloudNext=Date.now()+15e3;}else cloudAsk=o;
+  }catch(e){cloudBad=true;}
+}
+function cloudLost(){cloudWrite(null);cloudAsk=null;toast('Героя с этим кодом в облаке больше нет. Прогресс остался на устройстве.','#c4414a');}
+async function cloudSync(now){
+  if(!cloud||!cloudUp||cloudBusy||cloudAsk)return false;
+  cloudBusy=true;cloudNext=Date.now()+CLOUD_EVERY;save();
+  try{
+    const mine=cloudRead()||cloud,{st:c,o}=await cloudCall('save',{code:mine.code,rev:mine.rev,save:JSON.stringify(S)});
+    if(!cloud||cloud.code!==mine.code)return false; /* пока ждали ответа, облако отключили */
+    if(c===200){cloudBad=false;cloudWrite({...cloud,rev:o.rev,at:o.at});if(now)toast('Сохранено в облаке','#8fc4ff');return true;}
+    if(c===404)cloudLost();else if(c===409&&o.error==='newer')cloudAsk=o;else if(c===409){cloudWrite(null);toast('Облако отключено: там другой герой','#c4414a');}
+    else{cloudBad=true;if(now)toast('Облако не ответило, попробую позже','#c4414a');}
+  }catch(e){cloudBad=true;if(now)toast('Нет связи с облаком, попробую позже','#c4414a');}
+  finally{cloudBusy=false;}
+  return false;
+}
+/* раз в секунду из главного цикла */
+function cloudTick(){
+  if(cloudAsk&&$('modal').hidden&&!CV&&!spin)return cloudChoose();
+  if(cloud&&cloudUp&&Date.now()>cloudNext)cloudSync();
+}
+function cloudApply(o,text){
+  const d=JSON.parse(text);if(!d||d.v!==1)throw 0;
+  S=migrate(merge(fresh(),d));resetFight();lastForge='';lastWall=Date.now();
+  const gap=(Date.now()-d.t)/1000,off=gap>5?offline(gap):null;st=calc();H.hp=st.hp;save();
+  cloudWrite({code:cloud.code,rev:o.rev,at:o.at,pid:S.me.id});cloudAsk=null;cloudNext=Date.now()+15e3;
+  renderPanel(true);hud();toast('Герой загружен из облака','#8fc4ff');if(off)showOffline(off);
+}
+const cloudWhen=t=>new Date(t).toLocaleString('ru-RU',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'});
+const heroCard=(t,n,stg,souls,at)=>'<div class="card heroPick"><div class="t">'+t+'</div><div class="stats num" style="grid-template-columns:1fr"><div><span>Герой</span><b>'+esc(String(n))+'</b></div><div><span>Лучший этап</span><b>'+stg+'</b></div><div><span>Души</span><b>'+fmt(souls)+'</b></div><div><span>Сохранён</span><b>'+at+'</b></div></div></div>';
+function cloudBox(html){const m=$('modal'),b=$('modalBox');b.className='box cloudBox';b.innerHTML=html;m.hidden=false;m.onclick=null;return b;}
+/* в облаке более новая версия с другого устройства: решает игрок, молча ничего не затираем */
+function cloudChoose(){
+  const o=cloudAsk;
+  cloudBox('<h2>Какого героя оставить?</h2><p>В облаке есть сохранение с другого устройства. Второй вариант будет заменён.</p>'+heroCard('Из облака',o.nick,o.stage,o.souls,cloudWhen(o.at))+heroCard('На этом устройстве',S.me.nick,S.best,S.souls,'сейчас')
+    +'<button class="btn pri" id="clTake">Взять из облака</button><button class="btn" id="clKeep">Оставить этого</button>');
+  $('clTake').onclick=async e=>{e.target.disabled=true;try{const {st:c,o:x}=await cloudCall('load',{code:cloud.code});closeItem();if(c===200)cloudApply(x,x.save);else if(c===404)cloudLost();else throw 0;}catch(err){$('modal').hidden=true;toast('Облако не ответило, попробуйте ещё раз','#c4414a');}};
+  $('clKeep').onclick=()=>{closeItem();cloudAsk=null;cloudWrite({...cloud,rev:o.rev});cloudSync(true);};
+}
+async function cloudOn(){
+  if(cloud||cloudBusy)return;cloudBusy=true;renderPanel(true);save();
+  try{const {st:c,o}=await cloudCall('new',{save:JSON.stringify(S)});
+    if(c===200){const other=o.pid!==S.me.id;if(other){S.me.id=o.pid;save();}cloudWrite({code:o.code,rev:o.rev,at:o.at,pid:o.pid});cloudBad=false;cloudNext=Date.now()+CLOUD_EVERY;cloudShow(true);if(other)toast('Прежний ID в облаке уже занят. Новый: '+o.pid);}
+    else toast(c===429?'Слишком много попыток, подождите час':'Облако не ответило, попробуйте позже','#c4414a');
+  }catch(e){toast('Нет связи с облаком','#c4414a');}
+  cloudBusy=false;renderPanel(true);
+}
+function cloudShow(first){
+  cloudBox('<h2>'+(first?'Облако включено':'Ваш секретный код')+'</h2><div class="cloudCode num" id="clCode">'+cloud.code+'</div><button class="btn pri" id="clCopy">Скопировать код</button>'
+    +'<p>Введите этот код на другом телефоне или компьютере, и герой загрузится там.</p><p class="warn">Сохраните код в надёжном месте и никому не показывайте. Восстановить его нельзя, а с ним любой откроет вашего героя.</p><button class="btn" id="itClose">'+(first?'Я сохранил код':'Закрыть')+'</button>'
+    +(first?'':'<button class="btn" id="clDel">Удалить героя из облака</button>'));
+  const code=cloud.code,ok=()=>toast('Код скопирован'),no=()=>{const g=getSelection(),r=document.createRange();r.selectNodeContents($('clCode'));g.removeAllRanges();g.addRange(r);toast('Код выделен, скопируйте его');};
+  $('clCopy').onclick=()=>{try{navigator.clipboard.writeText(code).then(ok,no);}catch(e){no();}};$('itClose').onclick=closeItem;
+  if($('clDel')){let sure=false;$('clDel').onclick=async e=>{if(!sure){sure=true;e.target.classList.add('red');e.target.textContent='Точно? Код перестанет работать';return;}
+    try{const {st:c}=await cloudCall('delete',{code});if(c!==200&&c!==404)throw 0;cloudWrite(null);closeItem();toast('Героя в облаке больше нет, на устройстве он остался');}catch(err){toast('Облако не ответило, попробуйте позже','#c4414a');}};}
+}
+async function cloudEnter(){
+  const box=$('cloudIn'),code=box.value.toUpperCase().replace(/[^0-9A-Z]/g,'');
+  if(code.length!==16)return toast('В коде должно быть 16 букв и цифр','#c4414a');
+  try{const {st:c,o}=await cloudCall('load',{code});
+    if(c===404)return toast('Такого кода нет. Проверьте, нет ли опечатки','#c4414a');if(c!==200)throw 0;
+    cloudBox('<h2>Загрузить этого героя?</h2>'+heroCard('Из облака',o.nick,o.stage,o.souls,cloudWhen(o.at))+heroCard('Сейчас на устройстве',S.me.nick,S.best,S.souls,'сейчас')+'<p class="warn">Герой на этом устройстве будет заменён.</p><button class="btn pri" id="clTake">Загрузить из облака</button><button class="btn" id="itClose">Отмена</button>');
+    $('itClose').onclick=closeItem;$('clTake').onclick=()=>{box.value='';cloud={code:code.replace(/(.{4})(?=.)/g,'$1-')};closeItem();try{cloudApply(o,o.save);}catch(e){cloudWrite(null);toast('Сохранение в облаке повреждено','#c4414a');}};
+  }catch(e){toast('Облако не ответило, попробуйте позже','#c4414a');}
+}
+function cloudCard(){
+  let h='<div class="card" id="cloudCard"><h3>Облако</h3>';
+  if(cloudUp===null)return h+'<p>Проверяю связь…</p></div>';
+  if(!cloudUp&&!cloud)return h+'<p>'+(location.protocol==='https:'&&!/claude/.test(location.hostname)?'Облако сейчас недоступно. Прогресс хранится в этом браузере.':'Облачное сохранение работает на сайте игры.')+'</p></div>';
+  if(cloud){const m=Math.floor((Date.now()-cloud.at)/60000);
+    return h+'<p>'+(!cloudUp||cloudBad?'<span class="warn">Нет связи с облаком.</span> Прогресс пока хранится в браузере, попробую ещё раз сам. ':'Прогресс сохраняется в облако каждые две минуты. ')+'Последний раз: '+(m<1?'только что':m<60?m+' мин назад':cloudWhen(cloud.at))+'.</p><div class="cloudB"><button class="btn pri" data-a="cloudsync">Сохранить сейчас</button><button class="btn" data-a="cloudcode">Показать код</button><button class="btn'+(confirmKey==='cloudoff'?' red':'')+'" data-a="cloudoff">'+(confirmKey==='cloudoff'?'Точно отключить?':'Отключить здесь')+'</button></div></div>';}
+  return h+'<p>Герой будет храниться на сервере, и вы откроете его с любого устройства по секретному коду. Почта и пароль не нужны.</p><button class="btn pri" data-a="cloudon" '+(cloudBusy?'disabled':'')+'>'+(cloudBusy?'Включаю…':'Включить облако')+'</button><div class="cloudIn"><input id="cloudIn" type="text" maxlength="24" placeholder="Есть код? XXXX-XXXX-XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Секретный код"><button class="btn" data-a="cloudin">Войти</button></div></div>';
+}
+
 function paneSouls(){
   const g=soulGain(),conf=confirmKey==='rebirth';
   let h='<div class="card"><h3>'+ico('souls')+' Перерождение</h3><p>Герой теряет золото, этап, улучшения, уровень и очки персонажа, а взамен получает души. Каждая душа даёт +5% к атаке, здоровью, защите и золоту навсегда. После 100 этапа души приходят быстрее. Снаряжение, сумка, заточка ячеек, навыки и их перерождения, книги знаний, печати, алмазы, ларцы, крылья, камни, ключи и рекорды пещер, звёзды вещей, действующие эликсиры, оффлайн-лимит и настройки остаются.</p>'
@@ -3127,6 +3223,7 @@ function paneSouls(){
    +'<div><span>Побеждено боссов</span><b>'+fmt(S.stats.bosses)+'</b></div><div><span>Поражений</span><b>'+fmt(S.stats.deaths)+'</b></div>'
    +'<div><span>Золота добыто</span><b>'+fmt(S.stats.gold)+'</b></div><div><span>Перерождений</span><b>'+S.stats.rebirths+'</b></div>'
    +'<div><span>Лучший этап за всё время</span><b>'+S.best+'</b></div></div></div>';
+  h+=cloudCard();
   h+='<div class="card" id="dataCard"><h3>Данные</h3><p>'+(storageOK?'Прогресс сохраняется в этом браузере каждые несколько секунд.':'Браузер не даёт сохранять прогресс. Перенесите его кодом ниже, иначе он пропадёт при закрытии страницы.')+'</p>'
    +'<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-a="export">Показать код сохранения</button><button class="btn" data-a="import">Загрузить из кода</button></div>'
    +'<textarea id="saveBox" placeholder="Код сохранения появится здесь. Чтобы загрузить, вставьте его сюда." spellcheck="false"></textarea>'
@@ -3254,7 +3351,7 @@ function renderPanel(force){
   if(!tab)return;
   const p=$('panel');
   if(tab==='souls'&&!force){ /* не затираем поле с кодом сохранения */
-    const box=document.getElementById('saveBox');if(box&&(box.value||document.activeElement===box))return;
+    for(const id of ['saveBox','cloudIn']){const box=document.getElementById(id);if(box&&(box.value||document.activeElement===box))return;}
   }
   if(tab==='me'&&!force&&document.activeElement===$('nickIn'))return; /* не мешаем вводить никнейм */
   const top=p.scrollTop;
@@ -3262,9 +3359,9 @@ function renderPanel(force){
   if(!force&&html===p.lastMarkup)return;
   p.dataset.section=tab==='char'&&charView==='hero'?'doll':tab;
   const active=p.contains(document.activeElement)?document.activeElement.dataset.a:null;
-  const code=document.getElementById('saveBox')?.value;
+  const code=document.getElementById('saveBox')?.value,ccode=document.getElementById('cloudIn')?.value;
   p.innerHTML=html;p.lastMarkup=html;
-  if(code&&$('saveBox'))$('saveBox').value=code;
+  if(code&&$('saveBox'))$('saveBox').value=code;if(ccode&&$('cloudIn'))$('cloudIn').value=ccode;
   if(active)p.querySelector('[data-a="'+CSS.escape(active)+'"]')?.focus({preventScroll:true});
   p.scrollTop=top;wheelAnim();
   markTabs();
@@ -3352,6 +3449,11 @@ $('panel').addEventListener('click',e=>{
       if(confirmKey==='rebirth'){confirmKey='';rebirth();}
       else{confirmKey='rebirth';confirmT=Date.now()+4000;}
       break;
+    case 'cloudon':cloudOn();return;
+    case 'cloudin':cloudEnter();return;
+    case 'cloudcode':cloudShow();return;
+    case 'cloudsync':cloudSync(true).then(()=>renderPanel(true));return;
+    case 'cloudoff':if(confirmKey==='cloudoff'){confirmKey='';cloudWrite(null);cloudAsk=null;toast('Облако отключено на этом устройстве. Герой в облаке остался');}else{confirmKey='cloudoff';confirmT=Date.now()+4000;}break;
     case 'export':{
       const box=$('saveBox');save();
       try{box.value=btoa(unescape(encodeURIComponent(JSON.stringify(S))));}catch(err){box.value='Не удалось создать код';}
@@ -3361,11 +3463,11 @@ $('panel').addEventListener('click',e=>{
       try{
         const o=JSON.parse(decodeURIComponent(escape(atob(box.value.trim()))));
         if(!o||o.v!==1||typeof o.gold!=='number')throw 0;
-        S=migrate(merge(fresh(),o));resetFight();lastForge='';save();box.value='';toast('Сохранение загружено');
+        S=migrate(merge(fresh(),o));resetFight();lastForge='';save();box.value='';toast('Сохранение загружено');if(cloud&&cloud.pid!==S.me.id){cloudWrite(null);cloudAsk=null;toast('Облако отключено: загружен другой герой');}
       }catch(err){toast('Код не подошёл. Проверьте, что он скопирован целиком.','#c4414a');return;}
       break;}
     case 'reset':
-      if(confirmKey==='reset'){confirmKey='';{const me=S.me;S=fresh();Object.assign(S.me,{nick:me.nick,id:me.id,icon:me.icon,frame:me.frame,gifts:me.gifts,own:[...new Set([...(me.own||[]),'f'+me.frame,'i'+me.icon])]});}resetFight();lastForge='';save();toast('Новая игра');}
+      if(confirmKey==='reset'){confirmKey='';if(cloud){cloudWrite(null);cloudAsk=null;toast('Облако отключено, прежний герой остался там');}{const me=S.me;S=fresh();Object.assign(S.me,{nick:me.nick,id:me.id,icon:me.icon,frame:me.frame,gifts:me.gifts,own:[...new Set([...(me.own||[]),'f'+me.frame,'i'+me.icon])]});}resetFight();lastForge='';save();toast('Новая игра');}
       else{confirmKey='reset';confirmT=Date.now()+4000;}
       break;
   }
@@ -3392,12 +3494,12 @@ function frame(now){
   lastDraw=now;
   if(now-lastHud>=50){hud();lastHud=now;}
   if(confirmKey&&Date.now()>confirmT){confirmKey='';renderPanel(true);}
-  if(now-lastPanel>1000&&!pressing){lastPanel=now;checkTitles();checkGifts();if(sealsNew&&$('modal').hidden){toast('Печати древних за пройденные уровни: +'+sealsNew,'#ffd98a');sealsNew=0;save();}if(wingsNew&&$('modal').hidden){wingsNew=false;if(S.eq.wings)tellWings();} /* ждём, пока закроют окно «пока вас не было» */renderPanel(false);
+  if(now-lastPanel>1000&&!pressing){lastPanel=now;checkTitles();checkGifts();cloudTick();if(sealsNew&&$('modal').hidden){toast('Печати древних за пройденные уровни: +'+sealsNew,'#ffd98a');sealsNew=0;save();}if(wingsNew&&$('modal').hidden){wingsNew=false;if(S.eq.wings)tellWings();} /* ждём, пока закроют окно «пока вас не было» */renderPanel(false);
     for(const b of document.querySelectorAll('#modal:not([hidden]) [data-cost]'))b.disabled=S.gold<+b.dataset.cost;}
   if(now-lastSave>5000){lastSave=now;save();}
   drawPortrait(now); /* после панели, иначе холст мигнёт при её обновлении */
 }
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')save();});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='hidden')return;save();if(cloud&&cloudUp&&!cloudAsk&&!cloudBusy)cloudCall('save',{code:cloud.code,rev:(cloudRead()||cloud).rev,save:JSON.stringify(S)},true).then(({st:c,o})=>{if(c===200&&cloud)cloudWrite({...cloud,rev:o.rev,at:o.at});}).catch(()=>{});});
 window.addEventListener('pagehide',save);
 
 /* запуск */
@@ -3410,8 +3512,9 @@ setTab(null);
   st=calc();H.hp=st.hp;
   if(S.wheel.pend>=0){const o=givePrize(true);if(o)toast('Колесо фортуны: '+o.w.n+' '+o.v,'#e9be74');}
 }
+cloudStart().then(()=>{if(tab==='souls')renderPanel(true);});
 requestAnimationFrame(t=>{last=t;lastDraw=t;requestAnimationFrame(frame);});
-window.__game={starSum,starDrop,upStar,canStar,STAR_COST,SETS,setRank,setVal,rebirthSk,SKR_COST,skV,CAVES,caveLoot,caveTop,caveStage,caveHP,caveATK,cavePass,enterCave,sweepCave,buyKey,upSock,sockCost,STONES,get CV(){return CV;},get S(){return S;},openArk,runArk,rollArk,startSpin,WHEEL,ARK_P,ARK_SELL,get spinning(){return !!spin;},step,calc:()=>st,recalc,buyUp,openSk,upSk,resetSk,skRefund,wearSk,bookCost,openCost,cast,SK,skDesc,get act(){return act;},get B(){return B;},TITLES,hasTitle,avOpen,avBuy,AV_REQ,myTitle,enhance,enhanceWings,costWing,openChest,buyElixir,buyMeta,costUp,costEnh,rebirth,soulGain,offline,fmt,G,eHP,eATK,get H(){return H;},get E(){return E;},receive,forge,FC:FORGE_COST,bagAdd,bagCount,dropRank,chestRank,itemName,itemStats,sellPrice,cd,gainXp,freePts,xpNeed};
+window.__game={cloudSync,get cloud(){return cloud;},starSum,starDrop,upStar,canStar,STAR_COST,SETS,setRank,setVal,rebirthSk,SKR_COST,skV,CAVES,caveLoot,caveTop,caveStage,caveHP,caveATK,cavePass,enterCave,sweepCave,buyKey,upSock,sockCost,STONES,get CV(){return CV;},get S(){return S;},openArk,runArk,rollArk,startSpin,WHEEL,ARK_P,ARK_SELL,get spinning(){return !!spin;},step,calc:()=>st,recalc,buyUp,openSk,upSk,resetSk,skRefund,wearSk,bookCost,openCost,cast,SK,skDesc,get act(){return act;},get B(){return B;},TITLES,hasTitle,avOpen,avBuy,AV_REQ,myTitle,enhance,enhanceWings,costWing,openChest,buyElixir,buyMeta,costUp,costEnh,rebirth,soulGain,offline,fmt,G,eHP,eATK,get H(){return H;},get E(){return E;},receive,forge,FC:FORGE_COST,bagAdd,bagCount,dropRank,chestRank,itemName,itemStats,sellPrice,cd,gainXp,freePts,xpNeed};
 </script>
 
 </body></html>
