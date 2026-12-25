@@ -2752,7 +2752,7 @@ function checkGifts(){
 loadGifts();setInterval(loadGifts,6e5);
 
 /* ============ колесо фортуны ============ */
-const SPIN_COST=100,SPIN_MS=5200;
+const SPIN_COST=500,SPIN_MS=5200;
 /* p - шанс в процентах; get выдаёт приз. Золото считается от силы героя, книги - от лучшего этапа */
 const wGold=n=>Math.floor(G(S.maxStage)*1.5*st.goldM*n),wBooks=n=>n*bookAmt(S.best);
 const WHEEL=[
