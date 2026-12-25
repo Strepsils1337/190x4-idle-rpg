@@ -906,7 +906,7 @@ const soulMul=()=>1+0.05*S.souls;
 const DODGE_MAX=.6;
 /* пробуждение: 5 жёлтых и 5 красных звёзд на ячейку, действуют на вещь ранга SSSR с полной заточкой */
 const STAR_MAX=10,STAR_R=12,STAR_Y=.06,STAR_RED=.1;
-const STAR_COST=[1,1,1,2,2,1,1,1,2,2]; /* первые пять за осколки рассвета, дальше за сердца титана */
+const STAR_COST=[1,2,3,4,5,1,2,3,4,5]; /* первые пять за осколки рассвета, дальше за сердца титана */
 const starSum=n=>Math.min(n,5)*STAR_Y+Math.max(0,n-5)*STAR_RED;
 const starMul=(sl,r)=>r===STAR_R&&sl!==NO_ENH?1+starSum(S.star[sl]||0):1;
 /* множитель свойств вещи ранга r в ячейке: заточка и звёзды */
