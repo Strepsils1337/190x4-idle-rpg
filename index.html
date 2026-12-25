@@ -435,8 +435,8 @@ textarea{width:100%;min-height:80px;font:13px monospace;user-select:text;-webkit
 #modal .prizeBox{align-items:center;text-align:center}.prizeIco{display:grid;place-items:center;width:128px;height:128px;border-radius:50%;background:radial-gradient(color-mix(in srgb,var(--rc) 45%,transparent),transparent 70%);animation:openpop .45s}.prizeIco .ico{font-size:92px}.prV{font-size:26px;color:#ffe3a6}.prizeBox .btn{width:100%}
 .giftList{display:grid;width:100%}.giftList>div{display:flex;align-items:center;gap:10px;padding:7px 2px;border-bottom:1px solid #ffffff12;text-align:left}.giftList span{flex:1;min-width:0}.giftList .ico{font-size:30px}.giftList b{color:#ffe3a6;font-size:18px}.giftBox p{margin:0}
 .arkList{display:grid;font-size:13px}.arkList>div{display:grid;grid-template-columns:1fr auto 52px;gap:8px;align-items:center;padding:3px 2px;border-bottom:1px solid #ffffff10}.arkList span{display:flex;align-items:center;gap:8px;color:var(--rc)}.arkList span .ico{font-size:23px}.arkList i{font-style:normal;color:var(--muted);font-size:12px}.arkList>div>b{text-align:right}.arkList .cap{color:var(--muted);font-size:11px}.arkList .cap b{font-weight:400}.arkBox p{margin:0;font-style:italic;color:#c9bda6;font-size:13px}
-#modal .arkShow{align-items:center;text-align:center;overflow:hidden;gap:8px;background:radial-gradient(circle at 50% 38%,#1b2350,#080a16 70%) padding-box,var(--rim) border-box}#arkCv{width:min(100%,360px,56dvh);aspect-ratio:1;flex:none;cursor:pointer}.arkRes{min-height:84px;opacity:0;transform:translateY(8px)}.arkRes h2{font-size:23px}.arkRes .rar{font-weight:700}.arkRes p{margin:4px 0 0}.arkBtns{display:grid;gap:8px;width:100%;min-height:92px;align-content:end;opacity:0}.arkRes.in,.arkBtns.in{opacity:1;transform:none;transition:opacity .35s,transform .35s}
-.wgCap{font-size:12px;color:#deb77b}.wgGrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}.wgGrid button{display:grid;justify-items:center;gap:1px;padding:3px 0 5px;min-width:0;color:var(--rc);background:#0b0f18;border:1px solid var(--rc);border-radius:4px;font:600 10px/1.1 var(--body);cursor:pointer}.wgGrid img{width:min(100%,46px)}.wgGrid .on{box-shadow:0 0 0 2px var(--rc);background:#1d2438;cursor:default}.wgGrid .no{border-color:#333845;color:#7d8493;cursor:default}.wgGrid .no img{filter:grayscale(1) brightness(.35)}
+#modal .arkShow{align-items:center;text-align:center;overflow:hidden auto;gap:8px;background:radial-gradient(circle at 50% 38%,#1b2350,#080a16 70%) padding-box,var(--rim) border-box}#arkCv{width:min(100%,360px,44dvh);aspect-ratio:1;flex:none;cursor:pointer}.arkRes{min-height:122px;flex:none;opacity:0;transform:translateY(8px)}.arkRes h2{font-size:23px}.arkRes .rar{font-weight:700}.arkRes p{margin:4px 0 0}.arkBtns{display:grid;gap:8px;width:100%;min-height:92px;align-content:end;opacity:0}.arkRes.in,.arkBtns.in{opacity:1;transform:none;transition:opacity .35s,transform .35s}
+#modal .wgLine{font-size:12px;color:#b9d6c0;line-height:1.45}.wgStats .cap>span:first-child{font-size:14px;font-weight:600}.wgStats>div{padding-block:4px}.wgStats.one>div{grid-template-columns:1fr auto}.wgStats.one>div>:last-child{display:none}.wgGrid button{position:relative}.wgGrid em{position:absolute;top:3px;left:0;right:0;font:600 9px/1 var(--body);color:#fff;text-shadow:0 1px 2px #000,0 0 4px #000}.wgGrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}.wgGrid button{display:grid;justify-items:center;gap:1px;padding:3px 0 5px;min-width:0;color:var(--rc);background:#0b0f18;border:1px solid var(--rc);border-radius:4px;font:600 10px/1.1 var(--body);cursor:pointer}.wgGrid img{width:min(100%,46px)}.wgGrid .on{box-shadow:0 0 0 2px #ffe3a6;background:#1d2438}.wgGrid .no{border-color:#333845;color:#7d8493}.wgGrid .no img{filter:grayscale(1) brightness(.35)}
 @media(max-height:560px) and (orientation:landscape){#modal .arkShow{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:1fr 1fr;width:min(640px,94vw)}#arkCv{grid-row:1/3;width:min(74dvh,46vw)}.arkRes{align-self:end}.arkBtns{align-self:start}}
 .rcell{display:grid;gap:4px;min-width:0;padding:0;border:0;background:none;color:var(--fg);font:500 12px/1.2 var(--body);cursor:pointer}.rcell .cell{display:block}.rcell .cap{text-align:center;color:#d8cdb8}
 .resTxt{display:grid;gap:3px;font-size:14px}.resTxt b{color:#deb77b;font-size:12px}.resTxt p{margin:0 0 7px}
@@ -605,6 +605,8 @@ const typeOf=sl=>sl==='ring2'?'ring':sl;
 const slotsOf=type=>SLOTS.filter(sl=>typeOf(sl)===type);
 const NO_ENH='wings'; /* крылья не точатся и не выпадают: первые выдаются за этап WINGS_ST */
 const WINGS_ST=100;
+/* крылья множат итоговые характеристики, поэтому полезны на любом этапе: ранг -> [атака, здоровье и защита, урон по боссам, золото] в % */
+const WING_S=[[15,15,10,20],[20,20,15,30],[27,27,20,40],[35,35,28,55],[46,46,37,75],[60,60,50,100],[78,78,65,130],[100,100,85,165],[130,130,110,210],[170,170,145,265],[220,220,190,330],[280,280,240,410],[350,350,300,500]];
 const SLOT_N={amulet:'Амулет',cloak:'Плащ',ring2:'Кольцо',wings:'Крылья',weapon:'Оружие',helmet:'Шлем',armor:'Броня',gloves:'Перчатки',boots:'Сапоги',ring:'Кольцо'};
 const NOUNS={weapon:['Клинок','Меч','Секира','Палаш','Фальшион'],helmet:['Шлем','Бацинет','Салад','Венец'],armor:['Доспех','Кираса','Латы','Панцирь'],boots:['Сапоги','Поножи','Башмаки','Наголенники'],ring:['Кольцо','Перстень','Печатка','Обруч']};
 const SUFX=['Бездны','Тьмы','Пепла','Ночи','Скверны','Забвения','Падших','Мрака','Костей','Крови','Пустоты','Ржавчины','Грозы','Вдов'];
@@ -628,7 +630,7 @@ function itemStats(it,em){
     case 'armor':return [['def',6*M*e],['hp',12*M*e]];
     case 'amulet':return [['dmg',.02*(r+1)*e],['hp',20*M*e]];
     case 'cloak':return [['hp',30*M*e],['dodge',(.01+.005*r)*e]];
-    case 'wings':return []; /* характеристики крыльев ещё не придуманы */
+    case 'wings':{const [a,b,c,d]=WING_S[r];return [['atkP',a/100],['hpP',b/100],['defP',b/100],['boss',c/100],['goldP',d/100]];}
     case 'gloves':return [['atk',3*M*e],['def',2*M*e]];
     case 'boots':return [['aspd',(.02+.015*r)*e],['gold',.03*(r+1)*e]];
     default:return [['crit',(.01+.01*r)*e],['dmg',.03*(r+1)*e]];
@@ -874,31 +876,33 @@ const soulMul=()=>1+0.05*S.souls;
 const DODGE_MAX=.6,enhMul=sl=>sl===NO_ENH?1:1+.1*S.enh[sl];
 let st={};
 function calc(){
-  const t={dodge:0,atk:0,hp:0,def:0,aspd:0,gold:0,crit:0,dmg:0,cdmg:0};
+  const t={atkP:0,hpP:0,defP:0,boss:0,goldP:0,dodge:0,atk:0,hp:0,def:0,aspd:0,gold:0,crit:0,dmg:0,cdmg:0};
   for(const sl of SLOTS){
     const it=S.eq[sl];if(!it)continue;
     for(const [k,v] of itemStats(it,enhMul(sl)))t[k]+=v;
   }
   const so=soulMul(),u=S.up,P=S.char.pts;
   return{
-    atk:(10+t.atk)*upMul(u.atk)*so*(1+0.05*P.atk)*(1+t.dmg)*(1+titleB('atk')),
-    hp:(100+t.hp)*upMul(u.hp)*so*(1+0.05*P.hp)*(1+titleB('hp')),
-    def:(2+t.def)*upMul(u.def)*so*(1+0.05*P.def)*(1+titleB('def')),
+    atk:(10+t.atk)*upMul(u.atk)*so*(1+0.05*P.atk)*(1+t.dmg)*(1+titleB('atk'))*(1+t.atkP),
+    boss:1+t.boss,
+    hp:(100+t.hp)*upMul(u.hp)*so*(1+0.05*P.hp)*(1+titleB('hp'))*(1+t.hpP),
+    def:(2+t.def)*upMul(u.def)*so*(1+0.05*P.def)*(1+titleB('def'))*(1+t.defP),
     crit:Math.min(0.8,0.05+0.01*u.crit+t.crit+0.005*P.crit),
     dodge:Math.min(DODGE_MAX,t.dodge+0.005*u.dodge+0.003*P.dodge),
     critDmg:1.5+0.03*u.crit+0.01*P.crit+t.cdmg+titleB('cdmg'),
     aspd:Math.min(3,1+0.02*u.spd+t.aspd+0.01*P.spd),
-    goldM:(1+0.05*u.gold)*(1+t.gold)*so*(1+0.05*P.gold)*(1+titleB('gold'))
+    goldM:(1+0.05*u.gold)*(1+t.gold)*so*(1+0.05*P.gold)*(1+titleB('gold'))*(1+t.goldP)
   };
 }
 function recalc(){const old=st.hp||0;st=calc();if(H){H.hp=Math.min(st.hp,H.hp+Math.max(0,st.hp-old));}}
 
 /* ============ предметы ============ */
 const STAT_T={atk:v=>'+'+fmt(v)+' атаки',cdmg:v=>'+'+(v*100).toFixed(0)+'% урона крита',hp:v=>'+'+fmt(v)+' здоровья',def:v=>'+'+fmt(v)+' защиты',
-  aspd:v=>'+'+(v*100).toFixed(1)+'% скорости атаки',gold:v=>'+'+(v*100).toFixed(0)+'% золота',crit:v=>'+'+(v*100).toFixed(1)+'% шанса крита',dmg:v=>'+'+(v*100).toFixed(0)+'% урона',dodge:v=>'+'+(v*100).toFixed(1)+'% уклонения'};
-const STAT_L={atk:'Атака',cdmg:'Урон крита',hp:'Здоровье',def:'Защита',aspd:'Скорость атаки',gold:'Золото',crit:'Шанс крита',dmg:'Урон',dodge:'Уклонение'};
+  aspd:v=>'+'+(v*100).toFixed(1)+'% скорости атаки',gold:v=>'+'+(v*100).toFixed(0)+'% золота',crit:v=>'+'+(v*100).toFixed(1)+'% шанса крита',atkP:v=>'+'+pc(v)+' атаки',hpP:v=>'+'+pc(v)+' здоровья',defP:v=>'+'+pc(v)+' защиты',boss:v=>'+'+pc(v)+' урона по боссам',goldP:v=>'+'+pc(v)+' золота',dmg:v=>'+'+(v*100).toFixed(0)+'% урона',dodge:v=>'+'+(v*100).toFixed(1)+'% уклонения'};
+const STAT_L={atk:'Атака',cdmg:'Урон крита',hp:'Здоровье',def:'Защита',aspd:'Скорость атаки',gold:'Золото',crit:'Шанс крита',dmg:'Урон',dodge:'Уклонение',atkP:'Атака',hpP:'Здоровье',defP:'Защита',boss:'Урон по боссам',goldP:'Золото'};
 const pct1=v=>'+'+(v*100).toFixed(1).replace('.',',')+'%';
 const STAT_V={atk:v=>'+'+fmt(v),hp:v=>'+'+fmt(v),def:v=>'+'+fmt(v),cdmg:pct1,aspd:pct1,gold:pct1,crit:pct1,dmg:pct1,dodge:pct1};
+for(const k of ['atkP','hpP','defP','boss','goldP'])STAT_V[k]=v=>'+'+pc(v);
 const statsTxt=(it,em)=>itemStats(it,em).map(([k,v])=>STAT_T[k](v)).join(' · ');
 function wPick(w){let t=0;for(const x of w)t+=x;let r=Math.random()*t;for(let i=0;i<w.length;i++){r-=w[i];if(r<=0)return i;}return w.length-1;}
 /* выпадение с монстров: чем выше этап, тем выше ранг (до Мифического) */
@@ -1045,7 +1049,7 @@ function leech(dmg){
 function heroHit(mult,skill){
   const d=skill&&SK[skill],crit=!skill&&Math.random()<Math.min(.9,st.crit+B.crit);
   let dmg=atkNow()*(mult||1)*(crit?st.critDmg+B.cdmg:1)*rnd(.92,1.08)*(E.vulnT>0?1+E.vuln:1);
-  if(d?.boss&&E.boss)dmg*=d.boss;
+  if(E.boss)dmg*=st.boss*(d?.boss||1);
   if(d?.low&&E.hp<E.maxHp*.35)dmg*=d.low;
   leech(dmg);E.hp-=dmg;E.flash=0.12;
   if(B.ls>0)H.hp=Math.min(st.hp,H.hp+st.hp*B.ls);
@@ -1134,7 +1138,7 @@ function step(dt){
   for(const d of E.dots){
     d.t-=dt;d.n-=dt;
     if(d.n<=1e-9){
-      d.n+=.5;const x=d.dps*.5*(E.vulnT>0?1+E.vuln:1);
+      d.n+=.5;const x=d.dps*.5*(E.vulnT>0?1+E.vuln:1)*(E.boss?st.boss:1);
       leech(x);E.hp-=x;addFloat(fmt(x),W*.76+rnd(-6,6),impactY()-6,d.c);
       if(E.hp<=0){killEnemy();return;}
     }
@@ -2418,12 +2422,12 @@ function showItem(from,sl,r){
   const col=it?RAR[it.r].c:'#8b7a5c';
   let h='<div class="itHead" style="--rc:'+col+'">'+ib(typeOf(sl),null,it?it.r:-1)+'<div><h2>'+(it?itemName(it):SLOT_N[sl])+'</h2><div class="rar">'+(it?RAR[it.r].n:'Ячейка пуста')+'</div><div class="s">'+SLOT_N[sl]+(eq?(it?' · надето':''):' · в сумке '+n)+'</div></div></div>';
   if(eq){
-    if(it&&itemStats(it).length){
+    if(it&&!noE){
       const now=itemStats(it,em),nx=itemStats(it,em+.1),base=itemStats(it);
       h+='<div class="itStats num"><div class="cap"><span>Свойства</span><span>Сейчас</span>'+(mx?'':'<span>После заточки</span>')+'</div>'
         +now.map(([k,v],i)=>'<div><span>'+STAT_L[k]+''+(noE?'':'<small>без заточки '+STAT_V[k](base[i][1])+'</small>')+'</span><b>'+STAT_V[k](v)+'</b>'+(mx?'':'<b class="up">'+STAT_V[k](nx[i][1])+'</b>')+'</div>').join('')+'</div>';
     }
-    if(noE)h+='<div class="s mxd">'+'Первые крылья выдаются за '+WINGS_ST+' этап'+(S.wg.includes(0)?'':' (ваш рекорд: '+S.best+')')+', остальные лежат в Ларце Падшего Серафима. Характеристик у крыльев пока нет.</div>'+wingGrid();
+    if(noE)h+=wingView(r);
     else h+='<div class="itEnh"><div class="hdr"><b>Заточка ячейки</b><b class="num">+'+lv+' / '+ENH_MAX+'</b></div><span class="xp"><i style="width:'+(lv/ENH_MAX*100)+'%"></i></span><div class="s">Каждый уровень даёт +10% к свойствам вещи. Заточка остаётся, если сменить вещь.</div></div>'
       +(mx?'<div class="s mxd">Максимальная заточка</div>':'<button class="btn pri num" id="itEnhBtn" data-cost="'+c+'" '+(S.gold>=c?'':'disabled')+'>Заточить до +'+(lv+1)+'<small>'+ico('gold')+' '+fmt(c)+'</small></button>');
   }else{
@@ -2436,7 +2440,8 @@ function showItem(from,sl,r){
   }
   b.className='box itBox';b.innerHTML=h+'<button class="btn" id="itClose">Закрыть</button>';m.hidden=false;
   $('itClose').onclick=closeItem;m.onclick=e=>{if(e.target===m)closeItem();};
-  b.querySelectorAll('[data-wg]').forEach(x=>x.onclick=()=>{S.eq.wings={slot:'wings',r:+x.dataset.wg};recalc();save();showItem('eq','wings');renderPanel(true);});
+  b.querySelectorAll('[data-wg]').forEach(x=>x.onclick=()=>showItem('eq','wings',+x.dataset.wg));
+  if($('wgWear'))$('wgWear').onclick=e=>{S.eq.wings={slot:'wings',r:+e.currentTarget.dataset.r};recalc();save();hud();showItem('eq','wings');renderPanel(true);};
   if($('itEnhBtn'))$('itEnhBtn').onclick=()=>{enhance(sl);showItem('eq',sl);renderPanel(true);hud();};
   b.querySelectorAll('[data-wear]').forEach(x=>x.onclick=()=>{wearItem(x.dataset.wear,r);closeItem();hud();});
   b.querySelectorAll('[data-sell]').forEach(x=>x.onclick=()=>{sellItem(sl,r,x.dataset.sell==='all');showItem('bag',sl,r);renderPanel(true);hud();});
@@ -2693,15 +2698,22 @@ function runArk(force){
   playArk($('arkCv'),o,()=>{
     const R=$('arkRes');if(!R)return;
     if(o.r<0)R.innerHTML='<h2>'+num(o.gems)+' алмазов</h2><p>Крылья на этот раз остались у серафима.</p>';
-    else R.innerHTML='<div class="rar" style="color:'+RAR[o.r].c+'">'+RAR[o.r].n+'</div><h2>'+itemName({slot:'wings',r:o.r})+'</h2><p>'+(o.dup?'Такие крылья у вас уже есть. Проданы за '+num(o.gems)+' алмазов.':o.worn?'Новые крылья уже надеты.':'Крылья добавлены в коллекцию. Надеть их можно на вкладке «Герой».')+'</p>';
+    else R.innerHTML='<div class="rar" style="color:'+RAR[o.r].c+'">'+RAR[o.r].n+'</div><h2>'+itemName({slot:'wings',r:o.r})+'</h2><div class="wgLine num">'+statsTxt({slot:'wings',r:o.r})+'</div><p>'+(o.dup?'Такие крылья у вас уже есть. Проданы за '+num(o.gems)+' алмазов.':o.worn?'Новые крылья уже надеты.':'Крылья добавлены в коллекцию. Надеть их можно на вкладке «Герой».')+'</p>';
     $('arkBtns').innerHTML=again()+'<button class="btn" id="arkOk">Забрать</button>';
     $('arkOk').onclick=()=>{arkRun++;closeItem();hud();};if($('arkMore'))$('arkMore').onclick=()=>runArk();
     R.classList.add('in');$('arkBtns').classList.add('in');hud();
   });
 }
-/* коллекция крыльев в окне ячейки */
-const wingGrid=()=>'<div class="wgCap">Коллекция: '+S.wg.length+' из '+RAR.length+'</div><div class="wgGrid">'+RAR.map((q,r)=>{const has=S.wg.includes(r),on=eqRank('wings')===r;
-  return '<button data-wg="'+r+'" style="--rc:'+q.c+'" class="'+(on?'on':has?'':'no')+'" '+(has&&!on?'':'disabled')+' aria-label="'+q.n+(on?', надеты':has?', надеть':', нет')+'"><img alt="" src="'+wingPic(r)+'"><span>'+(RAR_S[r]||q.n)+'</span></button>';}).join('')+'</div>';
+/* окно ячейки крыльев: коллекция и сравнение выбранных крыльев с надетыми */
+function wingView(sel){
+  const on=eqRank('wings'),r=sel>=0?sel:Math.max(0,on),has=S.wg.includes(r),same=r===on;
+  const P=itemStats({slot:'wings',r}),Q=on>=0?itemStats({slot:'wings',r:on}):null;
+  return '<div class="wgGrid">'+RAR.map((q,i)=>'<button data-wg="'+i+'" style="--rc:'+q.c+'" class="'+(S.wg.includes(i)?'':'no')+(i===r?' on':'')+'" aria-pressed="'+(i===r)+'" aria-label="'+q.n+(i===on?', надеты':S.wg.includes(i)?', есть':', нет')+'"><img alt="" src="'+wingPic(i)+'"><span>'+(RAR_S[i]||q.n)+'</span>'+(i===on?'<em>надеты</em>':'')+'</button>').join('')+'</div>'
+    +'<div class="itStats num wgStats'+(same?' one':'')+'"><div class="cap"><span style="color:'+RAR[r].c+'">'+itemName({slot:'wings',r})+'</span><span>'+(same?'Надеты':'Эти')+'</span><span>'+(same?'':'Надето')+'</span></div>'
+    +P.map(([k,v],i)=>'<div><span>'+STAT_L[k]+'</span><b class="'+(same?'':!Q||v>Q[i][1]?'up':'dn')+'">'+STAT_V[k](v)+'</b><b>'+(same?'':Q?STAT_V[k](Q[i][1]):'—')+'</b></div>').join('')+'</div>'
+    +'<button class="btn pri" id="wgWear" data-r="'+r+'" '+(has&&!same?'':'disabled')+'>'+(same?'Уже надеты':has?'Надеть':r?'Нет в коллекции':'Выдаются за '+WINGS_ST+' этап')+'</button>'
+    +'<div class="s mxd">'+(has?'Собрано '+S.wg.length+' из '+RAR.length+'. Проценты множат итоговые характеристики героя.':r?'Лежат в Ларце Падшего Серафима, шанс '+pct(ARK_P[r])+'.':'Ваш рекорд: '+S.best+' этап.')+'</div>';
+}
 
 /* ============ подарки по ID ============
    Список лежит рядом с игрой в файле gifts.json, игра читает его при входе и раз в 10 минут.
@@ -3103,7 +3115,7 @@ function frame(now){
   lastDraw=now;
   if(now-lastHud>=50){hud();lastHud=now;}
   if(confirmKey&&Date.now()>confirmT){confirmKey='';renderPanel(true);}
-  if(now-lastPanel>1000&&!pressing){lastPanel=now;checkTitles();checkGifts();if(wingsNew&&$('modal').hidden){wingsNew=false;tellWings();} /* ждём, пока закроют окно «пока вас не было» */renderPanel(false);
+  if(now-lastPanel>1000&&!pressing){lastPanel=now;checkTitles();checkGifts();if(wingsNew&&$('modal').hidden){wingsNew=false;if(S.eq.wings)tellWings();} /* ждём, пока закроют окно «пока вас не было» */renderPanel(false);
     for(const b of document.querySelectorAll('#modal:not([hidden]) [data-cost]'))b.disabled=S.gold<+b.dataset.cost;}
   if(now-lastSave>5000){lastSave=now;save();}
   drawPortrait(now); /* после панели, иначе холст мигнёт при её обновлении */
