@@ -2587,14 +2587,16 @@ function rollArk(){let x=Math.random()*100;for(let r=1;r<ARK_P.length;r++)if((x-
 /* награда начисляется сразу, анимация только показывает её: закрытая страница ничего не отнимет */
 function openArk(force){
   if(S.arks<1)return null;
-  S.arks--;const r=force??rollArk(),o={r,gems:0,dup:false,worn:false};
-  if(r<0)S.gems+=o.gems=ARK_GEMS;
-  else if(S.wg.includes(r)){o.dup=true;S.gems+=o.gems=ARK_SELL[r];}
-  else{
-    S.wg.push(r);S.wg.sort((a,b)=>a-b);S.stats.items[r]++;
-    if(eqRank('wings')<r){S.eq.wings={slot:'wings',r};o.worn=true;recalc();}
-  }
-  save();return o;
+  S.arks--;const r=force??rollArk(),o=r<0?{r,gems:ARK_GEMS,dup:false,worn:false}:addWings(r);
+  S.gems+=o.gems;save();return o;
+}
+/* новые крылья идут в коллекцию и надеваются, если лучше; повторные превращаются в алмазы */
+function addWings(r){
+  const o={r,gems:0,dup:S.wg.includes(r),worn:false};
+  if(o.dup){o.gems=ARK_SELL[r];return o;}
+  S.wg.push(r);S.wg.sort((a,b)=>a-b);S.stats.items[r]++;
+  if(eqRank('wings')<r){S.eq.wings={slot:'wings',r};o.worn=true;recalc();}
+  return o;
 }
 /* рисование на чужом холсте теми же кистями, что и бой */
 function onCanvas(c,k,fn){const m=ctx;ctx=c.getContext('2d');ctx.save();try{ctx.setTransform(k,0,0,k,0,0);ctx.lineJoin='round';fn();}finally{ctx.restore();ctx=m;}}
@@ -2720,13 +2722,15 @@ function wingView(sel){
    no - номер подарка (не повторять), to - ID персонажа, список ID или "all", until - последний день (не обязательно). */
 const GIFT_RES={gems:['Алмазы','gem'],books:['Книги знаний','t_skills'],souls:['Души','souls'],gold:['Золото','gold'],arks:[ARK_N,'ark']};
 let giftBox=[],giftOff=false; /* giftOff: окно закрыли, не забрав, - покажем при следующем входе */
+/* wings - ранг крыльев: название ("SSSR", "Редкий") */
+const giftWing=g=>g.wings==null?-1:RAR.findIndex(q=>q.n.toUpperCase()===String(g.wings).trim().toUpperCase());
 const giftSum=(g,k)=>{const n=Math.floor(+g[k]);return Number.isFinite(n)&&n>0?n:0;};
 function giftOk(g){
   if(!g||typeof g!=='object'||g.no==null||S.me.gifts.includes(String(g.no)))return false;
   const to=(Array.isArray(g.to)?g.to:[g.to]).map(x=>String(x).trim().toUpperCase());
   if(!to.includes('ALL')&&!to.includes(S.me.id))return false;
   if(g.until){const [y,m,d]=String(g.until).split('-').map(Number);if(!(Date.now()<new Date(y,m-1,d+1).getTime()))return false;}
-  return Object.keys(GIFT_RES).some(k=>giftSum(g,k));
+  return giftWing(g)>=0||Object.keys(GIFT_RES).some(k=>giftSum(g,k));
 }
 async function loadGifts(){
   try{
@@ -2738,14 +2742,15 @@ async function loadGifts(){
 function takeGift(g){
   if(!giftOk(g))return false;
   S.me.gifts.push(String(g.no));for(const k in GIFT_RES)S[k]+=giftSum(g,k);
+  const w=giftWing(g);if(w>=0){const o=addWings(w);S.gems+=o.gems;toast(o.dup?'Такие крылья уже есть: +'+num(o.gems)+' алмазов':o.worn?'Новые крылья надеты':'Крылья добавлены в коллекцию','#e9be74');}
   recalc();save();hud();return true;
 }
 function checkGifts(){
   if(giftOff||spin||!$('modal').hidden)return;
-  const g=giftBox.find(giftOk);if(!g)return;
+  const g=giftBox.find(giftOk);if(!g)return;const w=giftWing(g);
   const m=$('modal'),b=$('modalBox');b.className='box prizeBox giftBox';
-  b.innerHTML='<div class="s">Вам подарок</div><div class="prizeIco" style="--rc:#6fb1ff">'+ico(Object.values(GIFT_RES)[Object.keys(GIFT_RES).findIndex(k=>giftSum(g,k))][1])+'</div>'+(g.text?'<p>'+esc(String(g.text).slice(0,300))+'</p>':'')
-    +'<div class="giftList">'+Object.keys(GIFT_RES).filter(k=>giftSum(g,k)).map(k=>'<div>'+ico(GIFT_RES[k][1])+'<span>'+GIFT_RES[k][0]+'</span><b class="num">+'+(giftSum(g,k)<1e9?num(giftSum(g,k)):fmt(giftSum(g,k)))+'</b></div>').join('')+'</div><button class="btn pri" id="giftGo">Забрать</button>';
+  b.innerHTML='<div class="s">Вам подарок</div><div class="prizeIco" style="--rc:'+(w>=0?RAR[w].c:'#6fb1ff')+'">'+(w>=0?'<img class="ico" alt="" src="'+wingPic(w)+'">':ico(Object.values(GIFT_RES)[Object.keys(GIFT_RES).findIndex(k=>giftSum(g,k))][1]))+'</div>'+(g.text?'<p>'+esc(String(g.text).slice(0,300))+'</p>':'')
+    +'<div class="giftList">'+(w>=0?'<div><img class="ico" alt="" src="'+wingPic(w)+'"><span>'+itemName({slot:'wings',r:w})+'</span><b style="color:'+RAR[w].c+'">'+RAR[w].n+'</b></div>':'')+Object.keys(GIFT_RES).filter(k=>giftSum(g,k)).map(k=>'<div>'+ico(GIFT_RES[k][1])+'<span>'+GIFT_RES[k][0]+'</span><b class="num">+'+(giftSum(g,k)<1e9?num(giftSum(g,k)):fmt(giftSum(g,k)))+'</b></div>').join('')+'</div><button class="btn pri" id="giftGo">Забрать</button>';
   m.hidden=false;m.onclick=e=>{if(e.target===m){giftOff=true;closeItem();}};
   $('giftGo').onclick=()=>{takeGift(g);closeItem();};
 }
