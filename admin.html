@@ -1,10 +1,10 @@
 <!doctype html>
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
-<title>Промокоды берсерка</title>
+<title>Админ панель берсерка</title>
 <style>
 :root{color-scheme:dark;--bg:#0c0f16;--card:#141924;--in:#0a0d14;--line:#343b4a;--gold:#c99a56;--fg:#ece7dc;--dim:#9aa3b2;--red:#d4565c;--ok:#7bcf8e}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.45 system-ui,sans-serif}
-main{max-width:720px;margin:auto;padding:20px 16px 60px;display:grid;gap:18px}[hidden]{display:none!important}
+main{max-width:860px;margin:auto;padding:20px 16px 60px;display:grid;gap:18px}[hidden]{display:none!important}
 h1{font:700 26px/1.2 Georgia,serif;margin:0;color:#f0d9ae}h2{font:700 19px/1.2 Georgia,serif;margin:0}
 .card{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:16px;display:grid;gap:12px}
 label{display:grid;gap:4px;font-size:14px;color:var(--dim);min-width:0}
@@ -16,37 +16,100 @@ button.pri{background:#7a4a1c;border-color:var(--gold)}button.red{border-color:v
 .b{display:flex;flex-wrap:wrap;gap:8px}.msg{position:sticky;top:0;z-index:1;margin:0;padding:8px 0;background:var(--bg);color:var(--ok)}.msg:empty{display:none}.msg.bad{color:#ff9a9e}
 .top{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 12px;align-items:baseline}.code{font-weight:700;font-size:19px;overflow-wrap:anywhere}
 .tag{font-size:13px;padding:2px 9px;border-radius:9px;border:1px solid var(--ok);color:var(--ok)}.tag.off{border-color:var(--dim);color:var(--dim)}p{margin:0}.dim{color:var(--dim);font-size:14px}
+.tabs{display:flex;gap:8px;border-bottom:1px solid var(--line)}.tabs button{border:0;border-bottom:3px solid transparent;border-radius:0;background:none;color:var(--dim);font-size:17px}.tabs [aria-selected=true]{color:#f0d9ae;border-color:var(--gold)}
+.sec{display:grid;gap:14px;min-width:0}.find{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:end}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:6px;background:var(--card)}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{padding:10px 12px;text-align:right;white-space:nowrap}th{font-size:13px;font-weight:600;color:var(--dim)}td{border-top:1px solid var(--line)}th:first-child,td:first-child{text-align:left}td:first-child{white-space:normal;min-width:130px}
+td button{padding:0;border:0;background:none;text-align:left;font-size:16px;color:#f0d9ae;overflow-wrap:anywhere;text-decoration:underline;text-underline-offset:3px;text-decoration-color:#6b5a40}.id{display:block;font-size:12px;color:var(--dim)}tbody tr{cursor:pointer}tbody tr:hover{background:#1a2130}
+.kv{display:grid;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:0 22px}.kv div{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid #232a38;min-width:0}.kv span{color:var(--dim)}.kv b{text-align:right;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+@media(max-width:560px){.opt{display:none}th,td{padding:10px 8px}}
 </style></head><body><main>
-<h1>Промокоды</h1>
+<h1>Админ панель</h1>
 <form class="card" id="login"><label>Пароль владельца<input id="key" type="password" autocomplete="current-password" required></label><button class="pri">Войти</button></form>
 <p class="msg" id="msg" role="status"></p>
-<form class="card" id="form" hidden><h2 id="ft">Новый промокод</h2>
+<div class="tabs" id="tabs" role="tablist" hidden><button type="button" role="tab" data-t="promo">Промокоды</button><button type="button" role="tab" data-t="players">Игроки</button></div>
+<section class="sec" id="s_players" hidden>
+<div id="pl"><div class="sec"><p class="dim" id="sum"></p>
+<form class="find" id="find"><label>Ник или ID<input id="q" type="search" maxlength="40" autocomplete="off"></label><button class="pri">Найти</button></form>
+<label>Сначала показать<select id="sort"><option value="seen">кто играл недавно</option><option value="stage">с лучшим этапом</option><option value="level">с высоким уровнем</option><option value="gems">у кого больше алмазов</option><option value="souls">у кого больше душ</option><option value="created">новых</option></select></label>
+<div class="tw"><table><thead><tr><th>Игрок</th><th>Этап</th><th class="opt">Уровень</th><th>Алмазы</th><th class="opt">Души</th><th>Заходил</th></tr></thead><tbody id="rows"></tbody></table></div>
+<div class="b" id="pages"></div></div></div>
+<div id="one" class="sec" hidden></div></section>
+<section class="sec" id="s_promo" hidden>
+<form class="card" id="form"><h2 id="ft">Новый промокод</h2>
 <label>Код (буквы и цифры, не меньше трёх; регистр не важен)<input id="code" maxlength="40" autocomplete="off" required></label>
 <div class="g" id="res"></div>
 <label>Текст в окне награды, если нужен<input id="text" maxlength="300" autocomplete="off"></label>
 <div class="g"><label>Сколько игроков (пусто: без лимита)<input id="max" type="number" min="1" inputmode="numeric"></label><label>Последний день (пусто: бессрочно)<input id="until" type="date"></label><label>С какого этапа (пусто: с любого)<input id="stage" type="number" min="1" inputmode="numeric"></label></div>
 <div class="b"><button class="pri" id="save">Создать</button><button type="button" id="cancel" hidden>Отмена</button></div></form>
-<div id="list" style="display:grid;gap:12px"></div>
+<div id="list" style="display:grid;gap:12px"></div></section>
 </main><script>
 const $=i=>document.getElementById(i),R={gems:'Алмазы',arks:'Ларцы',books:'Книги знаний',souls:'Души',gold:'Золото',seal:'Печати древних',shard:'Осколки рассвета',heart:'Сердца титана'};
 const W=['Обычный','Необычный','Редкий','Эпический','Легендарный','Мифический','Мифический+','S','SS','SSS','SR','SSR','SSSR'];
-const ERR={bad_key:'Неверный пароль',too_many:'Слишком много попыток, подождите 10 минут',no_key:'Пароль ещё не задан: добавьте секрет ADMIN_KEY (не короче 12 знаков) в настройках воркера',no_db:'База не подключена',short_code:'Код слишком короткий: нужно не меньше трёх букв или цифр',no_reward:'Укажите хотя бы одну награду',bad_until:'Неверная дата',exists:'Такой код уже есть. Измените его в списке ниже',gone:'Этого кода уже нет, обновите страницу'};
+const ERR={bad_key:'Неверный пароль',too_many:'Слишком много попыток, подождите 10 минут',no_key:'Пароль ещё не задан: добавьте секрет ADMIN_KEY (не короче 12 знаков) в настройках воркера',no_db:'База не подключена',short_code:'Код слишком короткий: нужно не меньше трёх букв или цифр',no_reward:'Укажите хотя бы одну награду',bad_until:'Неверная дата',exists:'Такой код уже есть. Измените его в списке ниже',no_player:'Этого игрока в базе уже нет',gone:'Этого кода уже нет, обновите страницу'};
 for(const k in R)$('res').insertAdjacentHTML('beforeend','<label>'+R[k]+'<input id="r_'+k+'" type="number" min="1" inputmode="numeric"></label>');
 $('res').insertAdjacentHTML('beforeend','<label>Крылья<select id="r_wings"><option value="">Нет</option>'+W.map(x=>'<option>'+x+'</option>').join('')+'</select></label>');
-let key='',edit=null,busy=false;const mem={get(){try{return sessionStorage.getItem('adm')||'';}catch(e){return '';}},set(v){try{v?sessionStorage.setItem('adm',v):sessionStorage.removeItem('adm');}catch(e){}}};
+let key='',edit=null,busy=null;const mem={get(){try{return sessionStorage.getItem('adm')||'';}catch(e){return '';}},set(v){try{v?sessionStorage.setItem('adm',v):sessionStorage.removeItem('adm');}catch(e){}}};
 const say=(t,bad)=>{$('msg').textContent=t;$('msg').className='msg'+(bad?' bad':'');};
 async function call(d,b){
-  if(busy)return null;busy=true;
+  while(busy)await busy;let free;busy=new Promise(f=>free=f); /* запросы идут по очереди, ни один не теряется */
   try{const q=await fetch('/api/admin',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({...b,do:d,key})}),o=await q.json();
-    if(!q.ok){if(o.error==='bad_key'){mem.set('');$('login').hidden=false;$('form').hidden=true;$('list').textContent='';}say(ERR[o.error]||'Сервер не ответил, попробуйте позже',true);return null;}
-    show(o);return o;}catch(e){say('Нет связи с сервером',true);return null;}finally{busy=false;}
+    if(!q.ok){if(o.error==='bad_key'){mem.set('');$('login').hidden=false;for(const x of ['tabs','s_promo','s_players'])$(x).hidden=true;for(const x of ['list','rows','one'])$(x).textContent='';}say(ERR[o.error]||'Сервер не ответил, попробуйте позже',true);return null;}
+    if(o.promos&&!o.player)show(o);$('login').hidden=true;mem.set(key);return o;}catch(e){say('Нет связи с сервером',true);return null;}finally{busy=null;free();}
+}
+const SL={weapon:'Оружие',helmet:'Шлем',armor:'Броня',amulet:'Амулет',cloak:'Плащ',gloves:'Перчатки',boots:'Сапоги',ring:'Кольцо 1',ring2:'Кольцо 2',wings:'Крылья'};
+const SK={cleave:'Рассекающий удар',rage:'Кровавая ярость',barrier:'Тёмный барьер',exec:'Казнь',lunge:'Двойной выпад',bleed:'Рваная рана',warcry:'Боевой клич',stone:'Каменная кожа',flame:'Огненный клинок',frost:'Ледяная хватка',harvest:'Кровавая жатва',eye:'Глаз охотника',whirl:'Вихрь стали',curse:'Проклятие слабости',shadow:'Теневой щит',finish:'Добивание',thunder:'Удар грома',poison:'Ядовитый туман',thirst:'Жажда крови',frenzy:'Неистовство',dragon:'Драконий рык',soulcut:'Рассечение душ',ritual:'Кровавый ритуал',bastion:'Бастион',meteor:'Метеор',dance:'Метка крови',mark:'Печать смерти',wind:'Второе дыхание',abyss:'Гнев бездны',avatar:'Аватар берсерка',time:'Остановка времени',immortal:'Бессмертие'};
+const el=(t,cl,tx)=>{const e=document.createElement(t);e.className=cl||'';if(tx!=null)e.textContent=tx;return e;};
+/* большие числа с теми же буквами, что в игре */
+const big=x=>{x=Number(x)||0;if(x<1e6)return Math.floor(x).toLocaleString('ru-RU');const u=['M','B','T','Qa','Qi','Sx','Sp','Oc','No','Dc'];let i=-1;x/=1e3;while(x>=1e3&&i<u.length-1){x/=1e3;i++;}return x>=1e3?(x*10**(3*(i+2))).toExponential(2):x.toLocaleString('ru-RU',{maximumFractionDigits:x<10?2:x<100?1:0})+' '+u[i];};
+const date=t=>new Date(t).toLocaleString('ru-RU',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
+const ago=(t,now)=>{const m=Math.floor((now-t)/6e4);return m<4?'сейчас':m<60?m+' мин назад':m<1440?Math.floor(m/60)+' ч назад':m<43200?Math.floor(m/1440)+' дн назад':new Date(t).toLocaleDateString('ru-RU');};
+let tab='',page=0;
+async function go(t){
+  const first=!tab;tab=t;const o=t==='players'?await players():await call('list');if(!o){if(first)tab='';return false;}
+  $('tabs').hidden=false;for(const b of $('tabs').children)b.setAttribute('aria-selected',b.dataset.t===tab);$('s_promo').hidden=tab!=='promo';$('s_players').hidden=tab!=='players';
+  try{history.replaceState(null,'','#'+tab);}catch(e){}return true;
+}
+async function players(){
+  const o=await call('players',{q:$('q').value,sort:$('sort').value,page});if(!o)return null;
+  $('one').hidden=true;$('pl').hidden=false;$('sum').textContent='Всего игроков: '+num(o.total)+'. Играли за сутки: '+num(o.day||0)+', за неделю: '+num(o.week||0)+'.';
+  const T=$('rows');T.textContent='';
+  if(!o.players.length){const r=el('tr'),d=el('td','dim',$('q').value.trim()?'Никого не нашлось.':'В базе пока нет игроков. Они появляются, когда включают облако в игре.');d.colSpan=6;d.style.textAlign='left';r.append(d);T.append(r);}
+  for(const p of o.players){
+    const r=el('tr'),n=el('td'),b=el('button','',p.nick||'Без имени');b.type='button';n.append(b,el('span','id',p.pid));r.onclick=()=>player(p.pid);
+    r.append(n,el('td','',num(p.stage)),el('td','opt',num(p.level||0)),el('td','',big(p.gems)),el('td','opt',big(p.souls)),el('td','',ago(p.updated_at,o.now)));T.append(r);
+  }
+  const P=$('pages'),last=Math.max(0,Math.ceil(o.found/o.size)-1);P.textContent='';
+  if(last>0){const mk=(t,d,off)=>{const b=el('button','',t);b.disabled=off;b.onclick=()=>{page+=d;players();};return b;};P.append(mk('Назад',-1,page<=0),el('span','dim','Страница '+(page+1)+' из '+(last+1)),mk('Дальше',1,page>=last));P.style.alignItems='center';}
+  return o;
+}
+const obj=x=>x&&typeof x==='object'?x:{},rank=r=>W[r]||'—',plus=(n,t)=>Number(n)>0?t+Number(n):'';
+function block(title,rows){
+  const c=el('div','card');c.append(el('h2','',title));if(!rows.length){c.append(el('p','dim','Пока ничего нет.'));return c;}
+  const k=el('div','kv');for(const [a,b] of rows){const d=el('div');d.append(el('span','',a),el('b','',b));k.append(d);}c.append(k);return c;
+}
+async function player(id){
+  const o=await call('player',{id});if(!o)return;say('');
+  const p=o.player,s=obj(p.save),st=obj(s.stats),up=obj(s.up),ch=obj(s.char),cv=obj(obj(s.caves).best),eq=obj(s.eq),enh=obj(s.enh),sock=obj(s.sock),star=obj(s.star),sk=obj(s.sk),skr=obj(s.skr),B=$('one');B.textContent='';
+  const back=el('button','','К списку игроков');back.type='button';back.style.justifySelf='start';back.onclick=()=>{B.hidden=true;$('pl').hidden=false;};
+  const h=el('div');h.append(el('h2','',p.nick||'Без имени'),el('p','dim',p.pid));B.append(back,h);
+  B.append(block('Прогресс',[['Лучший этап',num(p.stage)],['Сейчас на этапе',num(s.stage||0)],['Уровень',num(ch.lv||0)],['Перерождений',num(st.rebirths||0)],['Врагов побеждено',big(st.kills)],['Боссов побеждено',big(st.bosses)],['Поражений',big(st.deaths)],
+    ['Последнее сохранение',ago(p.updated_at,o.now)],['Облако включено',date(p.created_at)],['Сохранений в облако',num(p.rev)]]));
+  B.append(block('Ресурсы',[['Алмазы',big(s.gems)],['Души',big(p.souls)],['Золото',big(s.gold)],['Книги знаний',big(s.books)],['Ларцы',big(s.arks)],['Печати древних',big(s.seal)],['Осколки рассвета',big(s.shard)],['Сердца титана',big(s.heart)],['Рубины',big(s.stW)],['Изумруды',big(s.stA)],['Аметисты',big(s.stJ)]]));
+  B.append(block('Снаряжение',Object.keys(SL).filter(k=>eq[k]).map(k=>[SL[k],[rank(eq[k].r),plus(enh[k],'+'),plus(sock[k],'камень '),plus(star[k],'★')].filter(Boolean).join(', ')])));
+  B.append(block('Крылья в коллекции',(Array.isArray(s.wg)?s.wg:[]).length?[['Собрано',s.wg.map(rank).join(', ')]]:[]));
+  const on=Array.isArray(s.eqSk)?s.eqSk:[];B.append(block('Навыки',Object.keys(SK).filter(k=>sk[k]>0).sort((a,b)=>on.includes(b)-on.includes(a)||sk[b]-sk[a]).map(k=>[SK[k]+(on.includes(k)?' (надет)':''),'ур. '+num(sk[k])+(skr[k]>0?', ★'+Number(skr[k]):'')])));
+  B.append(block('Пещеры, пройдено уровней',[['Алмазов',num(cv.g||0)],['Знаний',num(cv.k||0)],['Драгоценностей',num(cv.s||0)]]));
+  B.append(block('Улучшения за золото',[['atk','Атака'],['hp','Здоровье'],['def','Защита'],['crit','Крит'],['dodge','Уклонение'],['spd','Скорость'],['gold','Золото']].map(([k,n])=>[n,num(up[k]||0)])));
+  B.append(block('Промокоды',o.promos.map(u=>[u.code||u.promo,date(u.at)])));
+  $('pl').hidden=true;B.hidden=false;scrollTo(0,0);
 }
 const day=d=>d.split('-').reverse().join('.'),num=n=>Number(n).toLocaleString('ru-RU');
 function show(o){
-  $('login').hidden=true;$('form').hidden=false;mem.set(key);const L=$('list');L.textContent='';
+  const L=$('list');L.textContent='';
   if(!o.promos.length)L.innerHTML='<p class="dim">Промокодов пока нет.</p>';
   for(const p of o.promos){
-    const c=document.createElement('div');c.className='card';const el=(t,cl,tx)=>{const e=document.createElement(t);e.className=cl||'';e.textContent=tx;return e;};
+    const c=document.createElement('div');c.className='card';
     const st=!p.active?'выключен':p.until&&o.today>p.until?'срок вышел':p.max&&p.used>=p.max?'разобрали':'';
     const top=el('div','top','');top.append(el('span','code',p.code),el('span','tag'+(st?' off':''),st||'работает'));
     const rw=Object.keys(R).filter(k=>p.reward[k]).map(k=>R[k]+': '+num(p.reward[k]));if(p.reward.wings)rw.push('Крылья: '+p.reward.wings);
@@ -63,8 +126,10 @@ function fill(p){
   for(const k in R)$('r_'+k).value=p&&p.reward[k]||'';$('r_wings').value=p&&p.reward.wings||'';$('text').value=p&&p.reward.text||'';$('max').value=p&&p.max||'';$('until').value=p&&p.until||'';$('stage').value=p&&p.stage||'';
   if(p)$('form').scrollIntoView({behavior:'smooth'});
 }
-$('login').onsubmit=async e=>{e.preventDefault();key=$('key').value;if(await call('list'))say('');};
-$('form').onsubmit=async e=>{e.preventDefault();const reward={wings:$('r_wings').value,text:$('text').value};for(const k in R)reward[k]=$('r_'+k).value;const name=$('code').value.trim(),was=edit;
-  if(await call('put',{code:name,edit:!!edit,reward,max:$('max').value,until:$('until').value,stage:$('stage').value})){fill(null);say(was?'Изменения сохранены':'Промокод '+name+' создан и уже работает');}};
-$('cancel').onclick=()=>fill(null);key=mem.get();if(key)call('list');
+$('login').onsubmit=async e=>{e.preventDefault();key=$('key').value;if(await go(location.hash==='#players'?'players':'promo'))say('');};
+$('form').onsubmit=async e=>{e.preventDefault();if($('save').disabled)return;$('save').disabled=true;const reward={wings:$('r_wings').value,text:$('text').value};for(const k in R)reward[k]=$('r_'+k).value;const name=$('code').value.trim(),was=edit;
+  if(await call('put',{code:name,edit:!!edit,reward,max:$('max').value,until:$('until').value,stage:$('stage').value})){fill(null);say(was?'Изменения сохранены':'Промокод '+name+' создан и уже работает');}$('save').disabled=false;};
+$('cancel').onclick=()=>fill(null);key=mem.get();if(key)go(location.hash==='#players'?'players':'promo');
+for(const b of $('tabs').children)b.onclick=()=>{say('');go(b.dataset.t);};
+$('find').onsubmit=e=>{e.preventDefault();page=0;players();};$('sort').onchange=()=>{page=0;players();};$('q').addEventListener('search',()=>{if(!$('q').value){page=0;players();}});
 </script></body></html>

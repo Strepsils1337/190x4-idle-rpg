@@ -61,10 +61,31 @@ const ipOf = req => req.headers.get('cf-connecting-ip') || '-';
 
 /* ===== страница владельца ===== */
 const whole = (x, max) => { const n = Math.floor(Number(x)); return Number.isFinite(n) && n > 0 ? Math.min(n, max) : 0; };
+const PAGE = 50;
+const SORT = { seen: 'updated_at', created: 'created_at', stage: 'stage', souls: 'souls', gems: 'gems', level: 'level' };
+const COLS = `pid,nick,stage,souls,created_at,updated_at,json_extract(data,'$.char.lv') AS level,json_extract(data,'$.gems') AS gems`;
 const admin = {
+  /* игроки с включённым облаком. Отпечаток секретного кода наружу не отдаём */
+  async players(db, b) {
+    const q = String(b.q || '').trim().slice(0, 40), sort = Object.hasOwn(SORT, b.sort) ? SORT[b.sort] : 'updated_at', page = whole(b.page, 1e6), now = Date.now();
+    // SQLite не умеет сравнивать русские буквы без учёта регистра, поэтому ищем несколько написаний
+    const low = q.toLowerCase(), v = q ? [...new Set([q, low, q.toUpperCase(), low.charAt(0).toUpperCase() + low.slice(1)])] : [];
+    const where = q ? 'WHERE ' + v.map(() => 'instr(nick,?)>0 OR instr(pid,?)>0').join(' OR ') : '', args = v.flatMap(x => [x, x]);
+    const [rows, sum] = await db.batch([
+      db.prepare(`SELECT ${COLS} FROM players ${where} ORDER BY ${sort} DESC, pid LIMIT ${PAGE} OFFSET ?`).bind(...args, page * PAGE),
+      db.prepare(`SELECT COUNT(*) AS total, SUM(updated_at>?) AS day, SUM(updated_at>?) AS week, (SELECT COUNT(*) FROM players ${where}) AS found FROM players`).bind(now - DAY, now - 7 * DAY, ...args)
+    ]);
+    return json({ now, page, size: PAGE, ...sum.results[0], players: rows.results });
+  },
+  async player(db, b) {
+    const p = await db.prepare('SELECT pid,nick,stage,souls,created_at,updated_at,rev,data FROM players WHERE pid=?').bind(String(b.id || '')).first();
+    if (!p) return fail(404, 'no_player');
+    const { results } = await db.prepare('SELECT u.promo, u.at, p.code FROM promo_uses u LEFT JOIN promos p ON p.id=u.promo WHERE u.pid=? ORDER BY u.at DESC').bind(p.pid).all();
+    const { data, ...rest } = p; return json({ now: Date.now(), player: { ...rest, save: JSON.parse(data) }, promos: results });
+  },
   async list(db) {
     const { results } = await db.prepare('SELECT p.*, (SELECT COUNT(*) FROM promo_uses u WHERE u.promo=p.id) AS used FROM promos p ORDER BY created_at DESC').all();
-    return json({ today: today(), promos: results.map(p => ({ ...p, reward: JSON.parse(p.reward) })) });
+    return json({ now: Date.now(), today: today(), promos: results.map(p => ({ ...p, reward: JSON.parse(p.reward) })) });
   },
   /* новый код или правка существующего (edit) */
   async put(db, b) {
