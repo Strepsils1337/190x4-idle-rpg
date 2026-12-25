@@ -1011,7 +1011,7 @@ function spawn(){
   if(boss)fx.push({k:'banner',t:0,d:1.8,txt:E.name});
 }
 /* книги знаний: шанс с монстра и количество, с босса всегда втрое больше */
-const BOOK_P=.3,bookAmt=s=>1+Math.floor(s/30);
+const BOOK_P=.5,bookAmt=s=>1+Math.floor(s/30);
 function killEnemy(){
   E.state='dying';E.dyT=0.3;
   const boss=E.boss;
