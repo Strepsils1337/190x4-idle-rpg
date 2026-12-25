@@ -772,7 +772,7 @@ function fresh(){return{v:1,me:{nick:NICK0,id:newId(),icon:0,frame:0,title:'',se
   up:{atk:0,hp:0,def:0,crit:0,dodge:0,spd:0,gold:0},sk:Object.fromEntries(SKEYS.map(k=>[k,SK_START.includes(k)?1:0])),eqSk:[...SK_START],skr:Object.fromEntries(SKEYS.map(k=>[k,0])),seal:0,shard:0,heart:0,star:Object.fromEntries(SLOTS.map(k=>[k,0])),books:0,gems:0,arks:0,wg:[],keyK:0,keyS:0,stW:0,stA:0,stJ:0,caves:{day:'',best:{g:0,k:0,s:0},used:{g:0,k:0,s:0},sl:0},sock:Object.fromEntries(SLOTS.map(k=>[k,0])),wheel:{day:'',pend:-1},
   enh:Object.fromEntries(SLOTS.map(k=>[k,0])),eq:Object.fromEntries(SLOTS.map(k=>[k,null])),
   inv:[],buffs:{gold:0,atk:0,xp:0,xp2:0},meta:{off:0,bag:0},char:{lv:1,xp:0,pts:{atk:0,hp:0,def:0,crit:0,dodge:0,spd:0,gold:0}},
-  set:{bagBy:'rar',bagDir:-1,autoEquip:true,autoBoss:true,caveAuto:false,buy:1,speed:1,autoSk:Object.fromEntries(SKEYS.map(k=>[k,true]))},rate:{gold:0,kills:0,xp:0},
+  set:{bagBy:'rar',bagDir:-1,autoEquip:true,autoBoss:true,caveAuto:{g:false,k:false,s:false},buy:1,speed:1,autoSk:Object.fromEntries(SKEYS.map(k=>[k,true]))},rate:{gold:0,kills:0,xp:0},
   stats:{items:RAR.map(()=>0),kills:0,gold:0,rebirths:0,bosses:0,deaths:0}}}
 function merge(base,src){
   if(!src||typeof src!=='object')return base;
@@ -2434,7 +2434,7 @@ function hud(){
   }
   const w=(p*100).toFixed(1)+'%';if(hudCache.pf!==w){hudCache.pf=w;$('progFill').style.width=w;}
   $('progFill').style.background=E.boss&&E.state==='fight'?'linear-gradient(90deg,#5a1a22,#c4414a)':'';
-  const ab=$('autoBtn'),av=CV?S.set.caveAuto:S.set.autoBoss;if(ab.getAttribute('aria-pressed')!==String(av))ab.setAttribute('aria-pressed',String(av));ab.classList.toggle('on',av);
+  const ab=$('autoBtn'),av=CV?S.set.caveAuto[CV.c]:S.set.autoBoss;if(ab.getAttribute('aria-pressed')!==String(av))ab.setAttribute('aria-pressed',String(av));ab.classList.toggle('on',av);
   const pb=$('pauseBtn');if(pb.getAttribute('aria-pressed')!==String(paused)){pb.setAttribute('aria-pressed',String(paused));pb.innerHTML=paused?PLAY_I:PAUSE_I;pb.setAttribute('aria-label',paused?'Продолжить':'Пауза');pb.classList.toggle('on',paused);$('pauseMsg').hidden=!paused;}
   const sb=$('speedBtn'),sv=S.set.speed||1;setT('speedValue','×'+sv);sb.classList.toggle('on',sv>1);
   document.querySelector('#tabs [data-tab="char"]').classList.toggle('badge',freePts()>0);
@@ -2954,10 +2954,10 @@ function caveEnd(won,msg){
   if(won&&caveSpend(c)){
     r=caveLoot(c,l);first=l>S.caves.best[c];if(first){S.caves.best[c]=l;r.v*=2;}
     S[r.k]+=r.v;seal=first?firstSeals(S):rollSeal(c,l);star=rollStar(l);caveSel[c]=0;save();
-    if(S.set.caveAuto||caveRun){
+    if(S.set.caveAuto[c]||caveRun){
       const q=caveRun||(caveRun={from:l,n:0,got:{}}),add=(k,n,v,ic)=>{(q.got[k]||(q.got[k]={n,v:0,ico:ic})).v+=v;};
       q.n++;add(r.k,r.n,r.v,r.ico);if(seal)add('seal','Печать древних',seal,'seal');if(star){const d=starDrop(l);add(d.k,d.n,star,d.k);}
-      if(S.set.caveAuto&&l<CAVE_MAX&&cavePass(c)>0&&enterCave(c,l+1,true)){toast('Уровень '+l+': '+lootTxt(r,r.v),CAVES[c].c);if(star)toast(starDrop(l).n+'!',starDrop(l).c);if(seal)toast('Печать древних!','#ffd98a');return;}
+      if(S.set.caveAuto[c]&&l<CAVE_MAX&&cavePass(c)>0&&enterCave(c,l+1,true)){toast('Уровень '+l+': '+lootTxt(r,r.v),CAVES[c].c);if(star)toast(starDrop(l).n+'!',starDrop(l).c);if(seal)toast('Печать древних!','#ffd98a');return;}
       return caveSum(c,l,l>=CAVE_MAX?'Пройден последний уровень пещеры.':cavePass(c)>0?'Автопрохождение выключено.':'Проходы закончились.');
     }
   }else if(caveRun)return caveSum(c,l-1,msg+'. Уровень '+l+' пока не по силам. За него проход не потрачен.');
@@ -2994,7 +2994,7 @@ function buyKey(c,n){
 }
 function paneCaves(){
   if(!caveOpen())return '<div class="card caveLock">'+ico('lock')+'<h3>Пещеры закрыты</h3><p>Они откроются навсегда, когда вы дойдёте до 15 этапа и один раз переродитесь.</p><div class="stats num" style="grid-template-columns:1fr"><div><span>Лучший этап</span><b>'+S.best+' / 15</b></div><div><span>Перерождения</span><b>'+S.stats.rebirths+' / 1</b></div></div></div>';
-  return '<div class="card"><label class="chk"><input type="checkbox" data-a="caveAuto" '+(S.set.caveAuto?'checked':'')+'> Автопрохождение</label><p>После победы герой сам идёт на следующий уровень, пока не кончатся проходы и ключи, пока не проиграет или пока вы не выйдете.</p></div>'+Object.keys(CAVES).map(c=>{
+  return Object.keys(CAVES).map(c=>{
     const q=CAVES[c],best=S.caves.best[c],l=caveLvl(c),top=caveTop(c),r=caveLoot(c,l),first=l>best,fr=caveFree(c),ps=cavePass(c),keys=q.key?S[q.key]:0;
     const st=(d,t,dis)=>'<button class="btn" data-a="cvsel:'+c+':'+d+'" '+(dis?'disabled':'')+'>'+t+'</button>';
     return '<div class="card cave" style="--rc:'+q.c+'"><div class="caveArt r'+q.realm+'"><h3>'+q.n+'</h3><span>Пройдено '+best+' из '+CAVE_MAX+'</span></div>'
@@ -3003,8 +3003,9 @@ function paneCaves(){
       +'<div class="s num">Страж как босс '+caveStage(l)+' этапа<br>Здоровье '+fmt(caveHP(l))+' · удар '+fmt(caveATK(l))+'</div></div>'
       +'<div class="sealHint">'+ico(starDrop(l).k)+'<span>'+starDrop(l).n+': шанс '+Math.round(starDrop(l).p*100)+'%</span></div>'+(c==='k'?'<div class="sealHint'+(sealLvl(c,l)?' on':'')+'">'+ico('seal')+'<span>'+(sealLvl(c,l)?(first?'За первое прохождение: печать древних':'Может выпасть печать древних: шанс '+SEAL_P*100+'%'):'Печать древних: за первое прохождение каждого 10-го уровня, потом шанс '+SEAL_P*100+'%')+'</span></div>':'')
       +'<div class="cavePass"><span>Проходы сегодня: <b class="num">'+fr+' / '+CAVE_FREE+'</b></span>'+(q.key?'<button class="btn" data-a="keys">'+ico(q.key)+' <b class="num">'+keys+'</b></button>':'')+'</div>'
+      +'<label class="chk"><input type="checkbox" data-a="caveAuto:'+c+'" '+(S.set.caveAuto[c]?'checked':'')+'> Автопрохождение</label>'
       +'<div class="caveBtns"><button class="btn pri" data-a="cvgo:'+c+'" '+(ps?'':'disabled')+'>Войти</button><button class="btn" data-a="cvsw:'+c+':1" '+(ps&&!first?'':'disabled')+'>Зачистить</button>'+(ps>1?'<button class="btn" data-a="cvsw:'+c+':'+ps+'" '+(first?'disabled':'')+'>Зачистить ×'+ps+'</button>':'')+'</div></div>';
-  }).join('')+'<div class="card"><p>Проход тратится только за победу или зачистку. Зачистить можно любой уровень не выше рекорда. Новые уровни открываются по порядку. Бесплатные проходы обновляются в полночь. Рекорды и камни остаются после перерождения.</p><p>Камни чередуются по уровням: рубин, изумруд, аметист. Вставляют и улучшают их в окне вещи на вкладке «Герой».</p></div>';
+  }).join('')+'<div class="card"><p>Автопрохождение: после победы герой сам идёт на следующий уровень, пока не кончатся проходы и ключи, пока не проиграет или пока вы не выйдете.</p><p>Проход тратится только за победу или зачистку. Зачистить можно любой уровень не выше рекорда. Новые уровни открываются по порядку. Бесплатные проходы обновляются в полночь. Рекорды и камни остаются после перерождения.</p><p>Камни чередуются по уровням: рубин, изумруд, аметист. Вставляют и улучшают их в окне вещи на вкладке «Герой».</p></div>';
 }
 function shopKeys(){
   return Object.keys(CAVES).filter(c=>CAVES[c].key).map(c=>{const q=CAVES[c],bt=(n,pri)=>'<button class="btn'+(pri?' pri':'')+' num" data-a="key:'+c+':'+n+'" '+(S.gems>=q.price*n?'':'disabled')+'>×'+n+'<small>'+ico('gem')+' '+num(q.price*n)+'</small></button>';
@@ -3436,7 +3437,7 @@ $('skillbar').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;const k=b.dataset.sk;
   cast(k);hud();
 });
-$('autoBtn').addEventListener('click',()=>{if(CV){S.set.caveAuto=!S.set.caveAuto;toast(S.set.caveAuto?'Автопрохождение включено':'Автопрохождение выключено: этот уровень последний');save();}else S.set.autoBoss=!S.set.autoBoss;hud();});
+$('autoBtn').addEventListener('click',()=>{if(CV){const q=S.set.caveAuto;q[CV.c]=!q[CV.c];toast(q[CV.c]?'Автопрохождение включено':'Автопрохождение выключено: этот уровень последний');save();}else S.set.autoBoss=!S.set.autoBoss;hud();});
 $('pauseBtn').addEventListener('click',()=>{paused=!paused;hud();});
 $('speedBtn').addEventListener('click',()=>{const c=S.set.speed||1;S.set.speed=c===1?1.5:c===1.5?2:1;hud();});
 $('caveBtn').addEventListener('click',()=>{if(CV)leaveCave();else setTab('caves');});
@@ -3444,7 +3445,7 @@ $('bossBtn').addEventListener('click',()=>{bossCalled=true;hud();});
 $('panel').addEventListener('keydown',e=>{if(e.target.id==='nickIn'){e.stopPropagation();if(e.key==='Enter'||e.key==='Escape')e.target.blur();}});
 $('panel').addEventListener('change',e=>{
   if(e.target.id==='nickIn'){saveNick();return;}
-  if(e.target.dataset&&e.target.dataset.a==='caveAuto'){S.set.caveAuto=e.target.checked;save();return;}
+  if(e.target.dataset&&(e.target.dataset.a||'').startsWith('caveAuto:')){S.set.caveAuto[e.target.dataset.a.slice(9)]=e.target.checked;save();return;}
   if(e.target.dataset&&e.target.dataset.a==='autoEquip'){S.set.autoEquip=e.target.checked;if(S.set.autoEquip){equipBest();renderPanel(true);}}
 });
 $('panel').addEventListener('click',e=>{
