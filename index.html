@@ -738,7 +738,7 @@ function newId(){
 const NICK0='Берсерк',NICK_MAX=16;
 const cleanNick=x=>String(x).replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2060-\u2069<>]/g,'').replace(/\s+/g,' ').trim().slice(0,NICK_MAX)||NICK0;
 const esc=x=>String(x).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-function fresh(){return{v:1,me:{nick:NICK0,id:newId(),icon:0,frame:0,title:'',seen:[],own:null,gift:0},t:Date.now(),gold:0,souls:0,stage:1,maxStage:1,best:1,kill:0,
+function fresh(){return{v:1,me:{nick:NICK0,id:newId(),icon:0,frame:0,title:'',seen:[],own:null},t:Date.now(),gold:0,souls:0,stage:1,maxStage:1,best:1,kill:0,
   up:{atk:0,hp:0,def:0,crit:0,dodge:0,spd:0,gold:0},sk:Object.fromEntries(SKEYS.map(k=>[k,SK_START.includes(k)?1:0])),eqSk:[...SK_START],books:0,gems:0,arks:0,wg:[],wheel:{day:'',pend:-1},
   enh:Object.fromEntries(SLOTS.map(k=>[k,0])),eq:Object.fromEntries(SLOTS.map(k=>[k,null])),
   inv:[],buffs:{gold:0,atk:0,xp:0},meta:{off:0,bag:0},char:{lv:1,xp:0,pts:{atk:0,hp:0,def:0,crit:0,dodge:0,spd:0,gold:0}},
@@ -770,12 +770,6 @@ let wingsNew=false;
 function grantWings(s){
   if(s.wg.includes(0)||s.best<WINGS_ST)return false;
   s.wg.unshift(0);if(!s.eq.wings)s.eq.wings={slot:'wings',r:0};return true;
-}
-/* разовые подарки по коду персонажа: номер подарка хранится в сохранении, второй раз не выдаётся */
-const GIFTS={'BRS-T3PU-LULJ':{no:1,gems:100000}};
-function giveGift(){
-  const g=GIFTS[S.me.id];if(!g||S.me.gift>=g.no)return;
-  S.me.gift=g.no;S.gems+=g.gems;save();hud();toast('Подарок: '+num(g.gems)+' алмазов','#8fc4ff');
 }
 function tellWings(){logAdd(ico('wings'),'Получены первые крылья','Крылья','#e9be74');toast(S.eq.wings.r?'Получены крылья за 100 этап':'Получены первые крылья! Они уже надеты','#e9be74');}
 function migrate(s){
@@ -3045,7 +3039,7 @@ $('panel').addEventListener('click',e=>{
       }catch(err){toast('Код не подошёл. Проверьте, что он скопирован целиком.','#c4414a');return;}
       break;}
     case 'reset':
-      if(confirmKey==='reset'){confirmKey='';{const me=S.me;S=fresh();Object.assign(S.me,{nick:me.nick,id:me.id,icon:me.icon,frame:me.frame,gift:me.gift,own:[...new Set([...(me.own||[]),'f'+me.frame,'i'+me.icon])]});}resetFight();lastForge='';save();toast('Новая игра');}
+      if(confirmKey==='reset'){confirmKey='';{const me=S.me;S=fresh();Object.assign(S.me,{nick:me.nick,id:me.id,icon:me.icon,frame:me.frame,own:[...new Set([...(me.own||[]),'f'+me.frame,'i'+me.icon])]});}resetFight();lastForge='';save();toast('Новая игра');}
       else{confirmKey='reset';confirmT=Date.now()+4000;}
       break;
   }
@@ -3072,7 +3066,7 @@ function frame(now){
   lastDraw=now;
   if(now-lastHud>=50){hud();lastHud=now;}
   if(confirmKey&&Date.now()>confirmT){confirmKey='';renderPanel(true);}
-  if(now-lastPanel>1000&&!pressing){lastPanel=now;checkTitles();if($('modal').hidden)giveGift();if(wingsNew&&$('modal').hidden){wingsNew=false;tellWings();} /* ждём, пока закроют окно «пока вас не было» */renderPanel(false);
+  if(now-lastPanel>1000&&!pressing){lastPanel=now;checkTitles();if(wingsNew&&$('modal').hidden){wingsNew=false;tellWings();} /* ждём, пока закроют окно «пока вас не было» */renderPanel(false);
     for(const b of document.querySelectorAll('#modal:not([hidden]) [data-cost]'))b.disabled=S.gold<+b.dataset.cost;}
   if(now-lastSave>5000){lastSave=now;save();}
   drawPortrait(now); /* после панели, иначе холст мигнёт при её обновлении */
