@@ -436,6 +436,9 @@ textarea{width:100%;min-height:80px;font:13px monospace;user-select:text;-webkit
 #modal .prizeBox{align-items:center;text-align:center}.prizeIco{display:grid;place-items:center;width:128px;height:128px;border-radius:50%;background:radial-gradient(color-mix(in srgb,var(--rc) 45%,transparent),transparent 70%);animation:openpop .45s}.prizeIco .ico{font-size:92px}.prV{font-size:26px;color:#ffe3a6}.prizeBox .btn{width:100%}
 .giftList{display:grid;width:100%}.giftList>div{display:flex;align-items:center;gap:10px;padding:7px 2px;border-bottom:1px solid #ffffff12;text-align:left}.giftList span{flex:1;min-width:0}.giftList .ico{font-size:30px}.giftList b{color:#ffe3a6;font-size:18px}.giftBox p{margin:0}
 .keyB{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:8px}
+.stars{position:absolute;left:2px;top:3px;width:9px;word-break:break-all;text-decoration:none;font:700 9px/1 var(--body);color:#ffd34d;text-shadow:0 1px 2px #000,0 0 4px #000,0 0 4px #000;pointer-events:none}.sk .stars{top:5px;left:6px;width:auto;white-space:nowrap;z-index:1}.starT{color:#ffd34d;letter-spacing:1px}.starT i{font-style:normal;color:#4b4438}
+.skr{display:grid;gap:7px;margin-top:9px;padding:9px 10px;border:1px solid #b9803c80;border-radius:4px;background:#b9803c14}.skr .up{color:#7fe08a}.skr .btn{min-height:42px}
+.sealHint{display:flex;align-items:center;gap:8px;margin:0 0 9px;font-size:12.500px;color:var(--muted)}.sealHint .ico{font-size:22px}.sealHint.on{color:#ffd98a}.sealGot{display:flex;align-items:center;gap:8px;color:#ffd98a;font-size:18px}.sealGot .ico{font-size:38px}
 .caveLock{text-align:center;justify-items:center;display:grid;gap:8px}.caveLock>.ico{font-size:44px}
 #caveBtn{position:absolute;right:3.6%;top:74px;z-index:2;gap:6px}#caveBtn .ico{font-size:17px;color:#e6b94f}#caveBtn .dot{position:static;width:8px;height:8px}.pagehead>svg.ico{font-size:36px;color:#e6b94f}
 .cave{border-color:color-mix(in srgb,var(--rc) 35%,transparent)}.caveArt{position:relative;margin:-2px 0 9px;padding:26px 14px 11px;border:1px solid color-mix(in srgb,var(--rc) 45%,#1b1b1b);border-radius:4px;background:linear-gradient(90deg,#0a0d15e8,#0a0d1577 60%,#0a0d1520),var(--land) var(--cp)/200% 640%}.caveArt h3{text-shadow:0 2px 6px #000}.caveArt span{font-size:12px;color:#e3d9c4;text-shadow:0 1px 3px #000}.r5{--cp:100% 88%}.r2{--cp:0% 51%}.r4{--cp:0% 88%}
@@ -706,23 +709,28 @@ const SKEYS=Object.keys(SK), SK_MAX=100, SK_START=['cleave','rage','barrier','ex
 const SK_OPEN=[0,1e4,2.5e5,5e6,2.5e8,2e10,5e12,2e15];
 /* рост с уровнем: до 30 быстрый, дальше спокойнее */
 const lvR=(l,a,b)=>1+a*(Math.min(l,30)-1)+b*Math.max(0,l-30);
+/* перерождение навыка: +50% от базовой силы за каждое, цена в печатях древних */
+const SKR_MAX=5,SKR_COST=[1,1,2,2,3],SKR_UP=.5;
+let skrView=null; /* для описания «что станет»: число перерождений вместо настоящего */
+const skM=k=>1+SKR_UP*(skrView??(S.skr[k]||0));
 const skV={ /* сила навыка k на уровне l */
-  dmg:(k,l)=>Math.pow(1.25,SK[k].r)*lvR(l,.15,.05),
-  atk:l=>lvR(l,.1,.02),heal:l=>lvR(l,.04,.01),side:l=>1+.01*(l-1),
-  leech:(k,l,f='leech')=>{const a=SK[k][f];return a?a[0]+(a[1]-a[0])*(l-1)/(SK_MAX-1):0;},
-  red:(k,l)=>1-(1-(SK[k].red||0))*(1-.005*(l-1)) /* пропущенный урон падает на 0,5% за уровень */
+  dmg:(k,l)=>skM(k)*Math.pow(1.25,SK[k].r)*lvR(l,.15,.05),
+  atk:(k,l)=>skM(k)*lvR(l,.1,.02),heal:(k,l)=>skM(k)*lvR(l,.04,.01),side:(k,l)=>skM(k)*(1+.01*(l-1)),
+  weak:k=>1-(1-(SK[k].weak||0))/skM(k),
+  leech:(k,l,f='leech')=>{const a=SK[k][f];return a?skM(k)*(a[0]+(a[1]-a[0])*(l-1)/(SK_MAX-1)):0;},
+  red:(k,l)=>1-(1-(SK[k].red||0))*(1-.005*(l-1))/skM(k) /* пропущенный урон падает на 0,5% за уровень */
 };
 function skDesc(k,l){
-  const d=SK[k],o=[],D=skV.dmg(k,l),sd=skV.side(l),P=x=>String(+(x*100).toFixed(1)).replace('.',',')+'%',X=x=>'×'+(x<1000?x.toFixed(1).replace('.',','):fmt(x));
+  const d=SK[k],o=[],D=skV.dmg(k,l),sd=skV.side(k,l),P=x=>String(+(x*100).toFixed(1)).replace('.',',')+'%',X=x=>'×'+(x<1000?x.toFixed(1).replace('.',','):fmt(x));
   if(d.hit)o.push((d.hits?d.hits+' '+ru(d.hits,['удар','удара','ударов'])+', всего ':'Удар ')+X(d.hit*D)+' атаки'+(d.boss?', боссу на '+P(d.boss-1)+' больше':'')+(d.low?', врагу ниже 35% здоровья вдвое больше':''));
   if(d.dot)o.push('ещё '+X(d.dot*D)+' атаки за '+d.dotT+' с');
   if(d.stun)o.push('оглушает на '+d.stun+' с');
-  if(d.vuln)o.push('враг получает на '+P(d.vuln*sd)+' больше урона'+(d.weak?' и бьёт на '+P(d.weak)+' слабее':'')+' '+d.debT+' с');
+  if(d.vuln)o.push('враг получает на '+P(d.vuln*sd)+' больше урона'+(d.weak?' и бьёт на '+P(skV.weak(k))+' слабее':'')+' '+d.debT+' с');
   if(d.pay)o.push('тратит '+P(d.pay)+' здоровья');
-  if(d.heal)o.push('лечит '+P(d.heal*skV.heal(l))+' здоровья');
-  if(d.shield)o.push('щит на '+P(d.shield*skV.heal(l))+' здоровья');
+  if(d.heal)o.push('лечит '+P(d.heal*skV.heal(k,l))+' здоровья');
+  if(d.shield)o.push('щит на '+P(d.shield*skV.heal(k,l))+' здоровья');
   const b=[];
-  if(d.atk)b.push('+'+P(d.atk*skV.atk(l))+' к атаке');
+  if(d.atk)b.push('+'+P(d.atk*skV.atk(k,l))+' к атаке');
   if(d.aspd)b.push('+'+P(d.aspd*sd)+' к скорости атаки');
   if(d.crit)b.push('+'+P(d.crit*sd)+' к шансу крита');
   if(d.cdmg)b.push('+'+P(d.cdmg*sd)+' к урону крита');
@@ -753,7 +761,7 @@ const NICK0='Берсерк',NICK_MAX=16;
 const cleanNick=x=>String(x).replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2060-\u2069<>]/g,'').replace(/\s+/g,' ').trim().slice(0,NICK_MAX)||NICK0;
 const esc=x=>String(x).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 function fresh(){return{v:1,me:{nick:NICK0,id:newId(),icon:0,frame:0,title:'',seen:[],own:null,gifts:[]},t:Date.now(),gold:0,souls:0,stage:1,maxStage:1,best:1,kill:0,
-  up:{atk:0,hp:0,def:0,crit:0,dodge:0,spd:0,gold:0},sk:Object.fromEntries(SKEYS.map(k=>[k,SK_START.includes(k)?1:0])),eqSk:[...SK_START],books:0,gems:0,arks:0,wg:[],keyK:0,keyS:0,stW:0,stA:0,stJ:0,caves:{day:'',best:{g:0,k:0,s:0},used:{g:0,k:0,s:0}},sock:Object.fromEntries(SLOTS.map(k=>[k,0])),wheel:{day:'',pend:-1},
+  up:{atk:0,hp:0,def:0,crit:0,dodge:0,spd:0,gold:0},sk:Object.fromEntries(SKEYS.map(k=>[k,SK_START.includes(k)?1:0])),eqSk:[...SK_START],skr:Object.fromEntries(SKEYS.map(k=>[k,0])),seal:0,books:0,gems:0,arks:0,wg:[],keyK:0,keyS:0,stW:0,stA:0,stJ:0,caves:{day:'',best:{g:0,k:0,s:0},used:{g:0,k:0,s:0}},sock:Object.fromEntries(SLOTS.map(k=>[k,0])),wheel:{day:'',pend:-1},
   enh:Object.fromEntries(SLOTS.map(k=>[k,0])),eq:Object.fromEntries(SLOTS.map(k=>[k,null])),
   inv:[],buffs:{gold:0,atk:0,xp:0},meta:{off:0,bag:0},char:{lv:1,xp:0,pts:{atk:0,hp:0,def:0,crit:0,dodge:0,spd:0,gold:0}},
   set:{bagBy:'rar',bagDir:-1,autoEquip:true,autoBoss:true,buy:1,speed:1,autoSk:Object.fromEntries(SKEYS.map(k=>[k,true]))},rate:{gold:0,kills:0,xp:0},
@@ -800,7 +808,8 @@ function migrate(s){
   for(const k of SKEYS)s.sk[k]=Math.max(SK_START.includes(k)?1:0,Math.min(SK_MAX,Math.floor(s.sk[k])));
   s.books=Math.max(0,Math.floor(s.books));s.gems=Math.max(0,Math.floor(s.gems));s.arks=Math.max(0,Math.floor(s.arks));
   s.wg=[...new Set([...s.wg,...(s.eq.wings?[s.eq.wings.r]:[])].filter(r=>Number.isInteger(r)&&r>=0&&r<RAR.length))].sort((a,b)=>a-b);
-  for(const k of ['keyK','keyS','stW','stA','stJ'])s[k]=Math.max(0,Math.floor(s[k]));
+  for(const k of SKEYS)s.skr[k]=Math.max(0,Math.min(SKR_MAX,Math.floor(s.skr[k])));
+  for(const k of ['seal','keyK','keyS','stW','stA','stJ'])s[k]=Math.max(0,Math.floor(s[k]));
   for(const c in s.caves.best)s.caves.best[c]=Math.max(0,Math.min(100,Math.floor(s.caves.best[c])));
   for(const k in s.sock)s.sock[k]=Math.max(0,Math.min(50,Math.floor(s.sock[k])));
   s.enh.wings=Math.max(0,Math.min(W_ENH_MAX,Math.floor(s.enh.wings)));s.wheel.day=String(s.wheel.day);s.wheel.pend=Math.max(-1,Math.floor(s.wheel.pend));
@@ -1088,8 +1097,8 @@ function heroHit(mult,skill){
 function sumBuffs(){
   B={atk:0,aspd:0,crit:0,cdmg:0,pass:1,ls:0,leech:0,leechCap:0,regen:0};rageT=barrierT=0;let sh=false;
   for(const k in act){
-    const a=act[k],d=SK[k],sd=skV.side(a.l);
-    B.atk+=(d.atk||0)*skV.atk(a.l);B.aspd+=(d.aspd||0)*sd;B.crit+=(d.crit||0)*sd;B.cdmg+=(d.cdmg||0)*sd;
+    const a=act[k],d=SK[k],sd=skV.side(k,a.l);
+    B.atk+=(d.atk||0)*skV.atk(k,a.l);B.aspd+=(d.aspd||0)*sd;B.crit+=(d.crit||0)*sd;B.cdmg+=(d.cdmg||0)*sd;
     B.ls+=(d.ls||0)*sd;B.leech+=skV.leech(k,a.l);B.leechCap+=skV.leech(k,a.l,'leechCap');B.regen+=(d.regen||0)*sd;if(d.red)B.pass*=1-skV.red(k,a.l);
     if(d.atk||d.aspd||d.crit||d.ls||d.leech)rageT=Math.max(rageT,a.t);
     if(d.shield)sh=shieldHp>0;
@@ -1109,20 +1118,20 @@ function cast(k,auto){
   if(!l||!S.eqSk.includes(k)||paused||cd[k]>0||H.dead>0||E.state!=='fight')return false;
   if(auto&&!autoOk(k))return false;
   cd[k]=d.cd;
-  const D=skV.dmg(k,l),sd=skV.side(l);
+  const D=skV.dmg(k,l),sd=skV.side(k,l);
   if(d.pay)H.hp=Math.max(1,H.hp-st.hp*d.pay);
   if(d.heal){
-    const h=st.hp*d.heal*skV.heal(l);H.hp=Math.min(st.hp,H.hp+h);
+    const h=st.hp*d.heal*skV.heal(k,l);H.hp=Math.min(st.hp,H.hp+h);
     addFloat('+'+fmt(h),W*0.26,GY-95*unit(),'#6fbf73');
   }
   if(d.dur){
-    if(d.shield)shieldHp=st.hp*d.shield*skV.heal(l);
+    if(d.shield)shieldHp=st.hp*d.shield*skV.heal(k,l);
     act[k]={t:d.dur,l};sumBuffs();
   }
   if(d.red||d.shield||d.heal&&!d.hit)fx.push({k:'ring',t:0,d:.7,c:d.c});
   else if(d.dur||(d.vuln&&!d.hit))fx.push({k:'rage',t:0,d:.6,c:d.c});
   if(d.vuln){E.vuln=d.vuln*sd;E.vulnT=d.debT;}
-  if(d.weak){E.weak=d.weak;E.weakT=d.debT;}
+  if(d.weak){E.weak=skV.weak(k);E.weakT=d.debT;}
   if(d.stun){E.stun=Math.max(E.stun,d.stun);addFloat('Оглушён',W*.72,impactY()-40,d.c);}
   if(d.dot)E.dots.push({dps:atkNow()*d.dot*D/d.dotT,t:d.dotT,n:.5,c:d.c});
   if(d.hit){
@@ -1224,6 +1233,10 @@ function resetSk(k){
   if(!(S.sk[k]>1))return 0;
   const n=skRefund(k);S.books+=n;S.sk[k]=1;save();toast('Навык сброшен, возвращено книг: '+fmt(n));return n;
 }
+function rebirthSk(k){
+  const n=S.skr[k],c=SKR_COST[n];if(S.sk[k]<SK_MAX||n>=SKR_MAX||S.seal<c)return false;
+  S.seal-=c;S.skr[k]++;S.sk[k]=1;save();toast(SK[k].n+': перерождение '+S.skr[k]+' из '+SKR_MAX,'#ffd98a');return true;
+}
 /* надеть навык в ячейку i; если он уже в другой ячейке, меняем их местами */
 function wearSk(k,i){
   if(!S.sk[k]||!(i>=0&&i<4)||S.eqSk[i]===k)return;
@@ -1296,7 +1309,7 @@ function rebirth(){
   const g=soulGain();if(g<1)return;
   const keep={souls:S.souls+g,meta:S.meta,set:S.set,stats:S.stats,best:S.best,enh:S.enh,char:S.char};
   const f=fresh();
-  f.eq=S.eq;f.inv=S.inv;f.sk=S.sk;f.eqSk=S.eqSk;f.books=S.books;f.buffs=S.buffs;for(const k of ['keyK','keyS','stW','stA','stJ','caves','sock'])f[k]=S[k];f.gems=S.gems;f.arks=S.arks;f.wg=S.wg;f.wheel=S.wheel;f.me=S.me;
+  f.eq=S.eq;f.inv=S.inv;f.sk=S.sk;f.eqSk=S.eqSk;f.books=S.books;f.buffs=S.buffs;for(const k of ['skr','seal','keyK','keyS','stW','stA','stJ','caves','sock'])f[k]=S[k];f.gems=S.gems;f.arks=S.arks;f.wg=S.wg;f.wheel=S.wheel;f.me=S.me;
   f.souls=keep.souls;f.enh=keep.enh;f.meta=keep.meta;f.set=keep.set;f.stats=keep.stats;f.best=keep.best;f.stats.rebirths++;
   S=f;resetFight();
   save();toast('Вы переродились. Души: '+S.souls,'#7fa9bd');
@@ -2258,7 +2271,7 @@ const glyph={
 function ico(name){
   if(name==='dodge')name='cloak';
   if(name==='amulet'||name==='cloak'||name==='wings')return '<i aria-hidden="true" class="ico art new3 '+name+'"></i>';
-  if(name==='keyK'||name==='keyS'||name==='stW'||name==='stA'||name==='stJ')return '<img class="ico" alt="" src="'+minePic(name)+'">';
+  if(name==='seal'||name==='keyK'||name==='keyS'||name==='stW'||name==='stA'||name==='stJ')return '<img class="ico" alt="" src="'+minePic(name)+'">';
   if(name==='ark')return '<img class="ico" alt="" src="'+arkPic()+'">';
   if(name==='gem')return '<i aria-hidden="true" class="ico art gem"></i>';
   if(name==='gloves')return '<i aria-hidden="true" class="ico art gloves"></i>';
@@ -2279,7 +2292,7 @@ const SKI={"lunge":"<path fill=\"currentColor\" d=\"M40.598 20.316c-11.602 0-21.
 const skIco=k=>SKI[k]?'<svg aria-hidden="true" class="ico ski" viewBox="0 0 512 512" style="color:'+SK[k].c+'">'+SKI[k]+'</svg>':ico(k);
 function mountSkills(){
   $('autobar').innerHTML=S.eqSk.map(k=>'<button data-auto="'+k+'" aria-label="Авто: '+SK[k].n+'">Авто</button>').join('');
-  $('skillbar').innerHTML=S.eqSk.map(k=>'<button class="sk" data-sk="'+k+'" style="--t:'+SK[k].c+'" title="'+SK[k].n+'" aria-label="'+SK[k].n+'">'+skIco(k)+'<span>'+SK[k].s+'</span><b></b></button>').join('');
+  $('skillbar').innerHTML=S.eqSk.map(k=>'<button class="sk" data-sk="'+k+'" style="--t:'+SK[k].c+'" title="'+SK[k].n+'" aria-label="'+SK[k].n+'">'+skIco(k)+skStars(k)+'<span>'+SK[k].s+'</span><b></b></button>').join('');
 }
 function paneHeading(t){
   if(t==='char'&&charView==='hero')return '';
@@ -2399,7 +2412,7 @@ function hud(){
     hudCache.manual=manual;
     $('bossBtn').hidden=!manual;$('progTxt').hidden=manual;
   }
-  {const w=S.eqSk.join();if(hudCache.worn!==w){hudCache.worn=w;mountSkills();}}
+  {const w=S.eqSk.map(k=>k+S.skr[k]).join();if(hudCache.worn!==w){hudCache.worn=w;mountSkills();}}
   for(const b of document.querySelectorAll('#autobar button')){const on=!!S.set.autoSk[b.dataset.auto];if(b.classList.contains('on')!==on){b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));}b.textContent!=='Авто'&&(b.textContent='Авто');b.style.visibility=S.sk[b.dataset.auto]?'':'hidden';}
   for(const b of document.querySelectorAll('.sk')){
     const k=b.dataset.sk,l=S.sk[k];
@@ -2509,6 +2522,7 @@ const BAG_RES=[
   {k:'stW',n:'Рубины',f:'Рубин ярости',ico:'stW',c:'#ff5a5f',from:'Пещера драгоценностей, уровни 1, 4, 7 и так далее.',use:'Гнездо в оружии: повышает атаку.',go:['char','К вещам героя']},
   {k:'stA',n:'Изумруды',f:'Изумруд стойкости',ico:'stA',c:'#4fd48a',from:'Пещера драгоценностей, уровни 2, 5, 8 и так далее.',use:'Гнёзда в броне, шлеме, перчатках, сапогах и плаще: здоровье и защита.',go:['char','К вещам героя']},
   {k:'stJ',n:'Аметисты',f:'Аметист жизни',ico:'stJ',c:'#c084fc',from:'Пещера драгоценностей, уровни 3, 6, 9 и так далее.',use:'Гнёзда в амулете и кольцах: здоровье и защита.',go:['char','К вещам героя']},
+  {k:'seal',n:'Печати',f:'Печать древних',ico:'seal',c:'#ffb547',from:'Пещера знаний: каждый 10-й уровень, шанс 10%, и при зачистке тоже.',use:'Перерождение навыков 100 уровня: +50% к силе навсегда.',go:['skills','К навыкам']},
   {k:'keyK',n:'Ключи',f:'Ключ: пещера знаний',ico:'keyK',c:'#b9a7ff',from:'Лавка, вкладка «Ключи».',use:'Проход в пещеру знаний сверх бесплатных.',go:['caves','К пещерам']},
   {k:'keyS',n:'Ключи',f:'Ключ: пещера драгоценностей',ico:'keyS',c:'#ffb46a',from:'Лавка, вкладка «Ключи».',use:'Проход в пещеру драгоценностей сверх бесплатных.',go:['caves','К пещерам']}
 ];
@@ -2590,18 +2604,28 @@ function paneForge(){
   return h;
 }
 let skSel='cleave';
+/* блок перерождения под навыком */
+function skrBlock(k){
+  const n=S.skr[k],l=S.sk[k],stars='<span class="starT">'+'★'.repeat(n)+'<i>'+'★'.repeat(SKR_MAX-n)+'</i></span>';
+  if(n>=SKR_MAX)return '<div class="skr"><div class="hdr"><b>Перерождение</b>'+stars+'</div><div class="s">Все перерождения пройдены: сила навыка +'+n*50+'%.</div></div>';
+  const c=SKR_COST[n],ready=l>=SK_MAX,sure=confirmKey==='skr:'+k;let d='';
+  if(ready){skrView=n+1;d='<div class="s next">Снова на 100 уровне: '+skDesc(k,SK_MAX)+'.</div>';skrView=null;}
+  return '<div class="skr"><div class="hdr"><b>Перерождение</b>'+stars+'</div><div class="s">Уровень вернётся к 1, а сила навыка навсегда станет больше: +'+n*50+'% → <b class="up">+'+(n+1)*50+'%</b> от базовой.</div>'+d
+    +'<button class="btn num'+(sure?' red':ready&&S.seal>=c?' pri':'')+'" data-a="skr:'+k+'" '+(ready&&S.seal>=c?'':'disabled')+'>'+(sure?'Точно? Уровень станет 1':ready?'Переродить навык':'Нужен 100 уровень')+'<small>'+ico('seal')+' '+c+' · есть '+num(S.seal)+'</small></button></div>';
+}
+function skStars(k){return S.skr[k]?'<s class="stars">'+'★'.repeat(S.skr[k])+'</s>':'';}
 function paneSkills(){
   const near=c=>'<b class="num">'+fmt(c)+'</b>';
-  let h='<div class="card"><div class="hdr"><h3>В бою</h3><span class="books num" title="Книги знаний">'+ico('t_skills')+' '+fmt(S.books)+'</span></div>'
-   +'<div class="skgrid">'+S.eqSk.map((k,i)=>'<button class="skt worn'+(k===skSel?' sel':'')+'" data-a="skslot:'+i+'" style="--rc:'+RAR[SK[k].r].c+'" aria-label="Ячейка '+(i+1)+': '+SK[k].n+'"><i class="skb">'+skIco(k)+'<b class="num">'+S.sk[k]+'</b></i><span>'+SK[k].s+'</span></button>').join('')+'</div>'
+  let h='<div class="card"><div class="hdr"><h3>В бою</h3><span class="books num" title="Книги знаний">'+ico('t_skills')+' '+fmt(S.books)+(S.seal?' &nbsp;'+ico('seal')+' '+num(S.seal):'')+'</span></div>'
+   +'<div class="skgrid">'+S.eqSk.map((k,i)=>'<button class="skt worn'+(k===skSel?' sel':'')+'" data-a="skslot:'+i+'" style="--rc:'+RAR[SK[k].r].c+'" aria-label="Ячейка '+(i+1)+': '+SK[k].n+'"><i class="skb">'+skIco(k)+skStars(k)+'<b class="num">'+S.sk[k]+'</b></i><span>'+SK[k].s+'</span></button>').join('')+'</div>'
    +'<p>Выберите навык ниже и нажмите номер ячейки, в которую его надеть. Книги знаний падают с монстров и боссов, чем дальше этап, тем больше. Навыки и книги остаются после перерождения.</p></div>';
   for(let r=0;r<8;r++){
     const ks=SKEYS.filter(k=>SK[k].r===r);
     h+='<div class="card skrank" style="--rc:'+RAR[r].c+'"><div class="hdr"><h3 class="rar">'+RAR[r].n+'</h3>'+(ks.some(k=>!S.sk[k])?'<span class="s">Открытие: '+near(SK_OPEN[r])+' золота</span>':'')+'</div><div class="skgrid">'
-     +ks.map(k=>{const l=S.sk[k],w=S.eqSk.includes(k);return '<button class="skt'+(l?'':' off')+(k===skSel?' sel':'')+'" data-a="skpick:'+k+'" aria-label="'+SK[k].n+(l?', уровень '+l:', не открыт')+'"><i class="skb">'+skIco(k)+(l?'<b class="num">'+l+'</b>':ico('lock'))+(w?'<em>в бою</em>':'')+'</i><span>'+SK[k].s+'</span></button>';}).join('')+'</div>';
+     +ks.map(k=>{const l=S.sk[k],w=S.eqSk.includes(k);return '<button class="skt'+(l?'':' off')+(k===skSel?' sel':'')+'" data-a="skpick:'+k+'" aria-label="'+SK[k].n+(l?', уровень '+l:', не открыт')+'"><i class="skb">'+skIco(k)+skStars(k)+(l?'<b class="num">'+l+'</b>':ico('lock'))+(w?'<em>в бою</em>':'')+'</i><span>'+SK[k].s+'</span></button>';}).join('')+'</div>';
     if(SK[skSel].r===r){
       const k=skSel,d=SK[k],l=S.sk[k],mx=l>=SK_MAX,w=S.eqSk.indexOf(k);
-      h+='<div class="skinfo"><div class="t">'+d.n+' <em>'+(l?'ур. '+l+' / '+SK_MAX:'не открыт')+' · перезарядка '+d.cd+' с</em></div><div class="s">'+skDesc(k,Math.max(1,l))+'.</div>'
+      h+='<div class="skinfo"><div class="t">'+d.n+(S.skr[k]?' <span class="starT">'+'★'.repeat(S.skr[k])+'</span>':'')+' <em>'+(l?'ур. '+l+' / '+SK_MAX:'не открыт')+' · перезарядка '+d.cd+' с</em></div><div class="s">'+skDesc(k,Math.max(1,l))+'.</div>'
        +(l&&!mx?'<div class="s next">Уровень '+(l+1)+': '+skDesc(k,l+1)+'.</div>':'')+'<div class="skact">';
       if(!l)h+='<button class="btn pri num" data-a="skopen:'+k+'" '+(canB(openCost(k))?'':'disabled')+'>Открыть<small>'+ico('gold')+' '+fmt(openCost(k))+'</small></button>';
       else{
@@ -2609,7 +2633,7 @@ function paneSkills(){
         h+=mx?'<span class="s">Максимальный уровень</span>':'<button class="btn pri num" data-a="skup:'+k+':1" '+(n?'':'disabled')+'>Улучшить<small>'+fmt(c)+' '+ru(c,['книга','книги','книг'])+'</small></button>'
          +'<button class="btn num" data-a="skup:'+k+':100" '+(n>1?'':'disabled')+'>Макс'+(n>1?' +'+n:'')+'<small>'+fmt(n>1?sum:c)+' кн.</small></button>';
         if(l>1){const sure=confirmKey==='sk:'+k;h+='<button class="btn num'+(sure?' red':'')+'" data-a="skreset:'+k+'" aria-label="Сбросить уровень, вернётся '+skRefund(k)+' книг">'+(sure?'Точно?':'Сброс')+'<small>+'+fmt(skRefund(k))+' кн.</small></button>';}
-        h+='</div><div class="s wearcap">Надеть в ячейку</div><div class="skwear">'+S.eqSk.map((q,i)=>'<button class="btn'+(i===w?' on':'')+'" data-a="skwear:'+k+':'+i+'" '+(i===w?'disabled':'')+' aria-label="Ячейка '+(i+1)+', сейчас '+SK[q].n+'">'+(i+1)+'<small>'+(i===w?'надет':SK[q].s)+'</small></button>').join('');
+        h+='</div>'+skrBlock(k)+'<div class="s wearcap">Надеть в ячейку</div><div class="skwear">'+S.eqSk.map((q,i)=>'<button class="btn'+(i===w?' on':'')+'" data-a="skwear:'+k+':'+i+'" '+(i===w?'disabled':'')+' aria-label="Ячейка '+(i+1)+', сейчас '+SK[q].n+'">'+(i+1)+'<small>'+(i===w?'надет':SK[q].s)+'</small></button>').join('');
       }
       h+='</div></div>';
     }
@@ -2770,7 +2794,7 @@ function wingView(sel){
 /* ============ подарки по ID ============
    Список лежит рядом с игрой в файле gifts.json, игра читает его при входе и раз в 10 минут.
    no - номер подарка (не повторять), to - ID персонажа, список ID или "all", until - последний день (не обязательно). */
-const GIFT_RES={gems:['Алмазы','gem'],books:['Книги знаний','t_skills'],souls:['Души','souls'],gold:['Золото','gold'],arks:[ARK_N,'ark']};
+const GIFT_RES={gems:['Алмазы','gem'],books:['Книги знаний','t_skills'],souls:['Души','souls'],gold:['Золото','gold'],arks:[ARK_N,'ark'],seal:['Печати древних','seal']};
 let giftBox=[],giftOff=false; /* giftOff: окно закрыли, не забрав, - покажем при следующем входе */
 /* wings - ранг крыльев: название ("SSSR", "Редкий") */
 const giftWing=g=>g.wings==null?-1:RAR.findIndex(q=>q.n.toUpperCase()===String(g.wings).trim().toUpperCase());
@@ -2827,6 +2851,9 @@ function upSock(sl,all){
 const caveLoot=(c,l)=>c==='g'?{k:'gems',v:Math.round(10+.9*l),n:'Алмазы',ico:'gem'}
   :c==='k'?{k:'books',v:Math.round((50+10*l+.4*l*l)/10)*10,n:'Книги знаний',ico:'t_skills'}
   :(()=>{const t='WAJ'[(l-1)%3],q=STONES[t];return {k:q.k,v:Math.round(5+.45*l),n:q.n,ico:q.k};})();
+/* печать древних: пещера знаний, каждый 10-й уровень */
+const SEAL_P=.1,sealLvl=(c,l)=>c==='k'&&l%10===0;
+const rollSeal=(c,l)=>{const n=sealLvl(c,l)&&Math.random()<SEAL_P?1:0;S.seal+=n;return n;};
 /* новый день: бесплатные проходы начинаются заново */
 function caveDay(){const d=dayKey();if(S.caves.day!==d){S.caves.day=d;S.caves.used={g:0,k:0,s:0};}}
 const caveFree=c=>{caveDay();return Math.max(0,CAVE_FREE-S.caves.used[c]);};
@@ -2851,14 +2878,14 @@ function spawnCave(){
 }
 /* итог боя: награда начисляется здесь же, окно только показывает её */
 function caveEnd(won,msg){
-  const {c,l}=CV;CV.over=true;act={};let r=null,first=false;
+  const {c,l}=CV;CV.over=true;act={};let r=null,first=false,seal=0;
   if(won&&caveSpend(c)){
     r=caveLoot(c,l);first=l>S.caves.best[c];if(first){S.caves.best[c]=l;r.v*=2;}
-    S[r.k]+=r.v;caveSel[c]=0;save();
+    S[r.k]+=r.v;seal=rollSeal(c,l);caveSel[c]=0;save();
   }
   const m=$('modal'),b=$('modalBox'),can=cavePass(c)>0,next=Math.min(CAVE_MAX,l+1);
   b.className='box prizeBox';
-  b.innerHTML='<div class="s">'+CAVES[c].n+' · уровень '+l+'</div>'+(r?'<div class="prizeIco" style="--rc:'+CAVES[c].c+'">'+ico(r.ico)+'</div><h2>Победа!</h2><b class="num prV">'+lootTxt(r,r.v)+'</b>'+(first?'<p>Первое прохождение: награда удвоена.</p>':'')
+  b.innerHTML='<div class="s">'+CAVES[c].n+' · уровень '+l+'</div>'+(r?'<div class="prizeIco" style="--rc:'+CAVES[c].c+'">'+ico(r.ico)+'</div><h2>Победа!</h2><b class="num prV">'+lootTxt(r,r.v)+'</b>'+(seal?'<div class="sealGot">'+ico('seal')+'<b>Печать древних!</b></div>':'')+(first?'<p>Первое прохождение: награда удвоена.</p>':'')
       :'<h2>'+msg+'</h2><p>Проход не потрачен. Усильте героя или выберите уровень ниже.</p>')
     +(can?'<button class="btn pri" id="cvGo">'+(r?(l<CAVE_MAX?'Уровень '+next:'Ещё раз'):'Попробовать ещё раз')+'</button>':'<p>Проходы на сегодня закончились.</p>')+'<button class="btn'+(can?'':' pri')+'" id="itClose">К пещерам</button>';
   m.hidden=false;
@@ -2869,8 +2896,8 @@ function caveEnd(won,msg){
 function leaveCave(){if(!CV||CV.over)return;resetFight();setTab('caves');}
 function sweepCave(c,l,n){
   if(!caveOpen()||l<1||l>S.caves.best[c])return 0;
-  let k=0,r=caveLoot(c,l);while(k<n&&caveSpend(c)){S[r.k]+=r.v;k++;}
-  if(k){save();hud();toast((k>1?'Зачистка ×'+k+'. ':'Зачистка. ')+lootTxt(r,r.v*k),CAVES[c].c);}return k;
+  let k=0,seal=0,r=caveLoot(c,l);while(k<n&&caveSpend(c)){S[r.k]+=r.v;seal+=rollSeal(c,l);k++;}
+  if(k){save();hud();toast((k>1?'Зачистка ×'+k+'. ':'Зачистка. ')+lootTxt(r,r.v*k),CAVES[c].c);if(seal)toast('Печать древних'+(seal>1?' ×'+seal:'')+'!','#ffd98a');}return k;
 }
 function buyKey(c,n){
   const q=CAVES[c],k=n||1;if(!q.key||S.gems<q.price*k)return false;
@@ -2885,6 +2912,7 @@ function paneCaves(){
       +'<div class="caveSel">'+st(-10,'−10',l<=1)+st(-1,'−',l<=1)+'<b class="num">Уровень '+l+'</b>'+st(1,'+',l>=top)+st(10,'+10',l>=top)+'</div>'
       +'<div class="caveInfo"><div class="lead"><div class="icb" style="--rc:'+q.c+'">'+ico(r.ico)+'</div><div><div class="t num">'+lootTxt(r,first?r.v*2:r.v)+'</div><div class="s">'+(first?'Первое прохождение: награда ×2':'Уровень пройден')+'</div></div></div>'
       +'<div class="s num">Страж как босс '+caveStage(l)+' этапа<br>Здоровье '+fmt(caveHP(l))+' · удар '+fmt(caveATK(l))+'</div></div>'
+      +(c==='k'?'<div class="sealHint'+(sealLvl(c,l)?' on':'')+'">'+ico('seal')+'<span>'+(sealLvl(c,l)?'На этом уровне может выпасть печать древних: шанс '+SEAL_P*100+'%':'Печать древних: шанс '+SEAL_P*100+'% на каждом 10-м уровне')+'</span></div>':'')
       +'<div class="cavePass"><span>Проходы сегодня: <b class="num">'+fr+' / '+CAVE_FREE+'</b></span>'+(q.key?'<button class="btn" data-a="keys">'+ico(q.key)+' <b class="num">'+keys+'</b></button>':'')+'</div>'
       +'<div class="caveBtns"><button class="btn pri" data-a="cvgo:'+c+'" '+(ps?'':'disabled')+'>Войти</button><button class="btn" data-a="cvsw:'+c+':1" '+(ps&&!first?'':'disabled')+'>Зачистить</button>'+(ps>1?'<button class="btn" data-a="cvsw:'+c+':'+ps+'" '+(first?'disabled':'')+'>Зачистить ×'+ps+'</button>':'')+'</div></div>';
   }).join('')+'<div class="card"><p>Проход тратится только за победу или зачистку. Зачистить можно любой уровень не выше рекорда. Новые уровни открываются по порядку. Бесплатные проходы обновляются в полночь. Рекорды и камни остаются после перерождения.</p><p>Камни чередуются по уровням: рубин, изумруд, аметист. Вставляют и улучшают их в окне вещи на вкладке «Герой».</p></div>';
@@ -2905,7 +2933,12 @@ function sockView(sl){
 function minePic(id){
   return picCache[id]||(picCache[id]=(()=>{const c=document.createElement('canvas');c.width=c.height=128;
     onCanvas(c,128/40,()=>{ctx.translate(20,20);
-      if(id==='keyK'||id==='keyS'){
+      if(id==='seal'){
+        const g=ctx.createLinearGradient(-14,-14,14,14);g.addColorStop(0,'#ffe9ae');g.addColorStop(.5,'#c88a34');g.addColorStop(1,'#5a3110');
+        halo(0,0,19,19,'#ffb547',.5);path('M0 -17L6 -14.500L12 -12L14.500 -6L17 0L14.500 6L12 12L6 14.500L0 17L-6 14.500L-12 12L-14.500 6L-17 0L-14.500 -6L-12 -12L-6 -14.500Z',g,'#2a1606',1.3);
+        path('M0 -12.500A12.500 12.500 0 1 1 0 12.500A12.500 12.500 0 1 1 0 -12.500Z','#3a2413','#f0c878',1);path('M0 -10L8.700 5H-8.700ZM0 10L-8.700 -5H8.700Z',null,'#ffcf73',1.5);path('M0 -4.500L4 0L0 4.500L-4 0Z','#ff7a3c','#ffe6b0',.8);
+        for(let i=0;i<8;i++){const a=i*Math.PI/4+.39;path('M'+(14.300*Math.cos(a)-1)+' '+14.300*Math.sin(a)+'h2','#0000','#5a2f0c',1.4);}
+      }else if(id==='keyK'||id==='keyS'){
         const col=id==='keyK'?['#cbbcff','#7a5be0','#2c1a66']:['#ffd9a0','#f0843c','#5c2208'],g=ctx.createLinearGradient(-8,-14,8,14);g.addColorStop(0,'#fff0b8');g.addColorStop(.5,'#d79c3c');g.addColorStop(1,'#7a4712');
         ctx.rotate(.6);path('M-2.200 -3H2.200V11H8V14.500H5.500V17H2.200V18H-2.200Z',g,'#2a1606',1.1);path('M0 -18L9 -13V-5L0 0L-9 -5V-13Z',g,'#2a1606',1.2);path('M0 -14L5.500 -11V-7L0 -4L-5.500 -7V-11Z',col[1],col[2],1);path('M0 -14L5.500 -11L0 -9L-5.500 -11Z',col[0]);
       }else{
@@ -3016,7 +3049,7 @@ function shopPerm(){
 }
 function paneSouls(){
   const g=soulGain(),conf=confirmKey==='rebirth';
-  let h='<div class="card"><h3>'+ico('souls')+' Перерождение</h3><p>Герой теряет золото, этап, улучшения, уровень и очки персонажа, а взамен получает души. Каждая душа даёт +5% к атаке, здоровью, защите и золоту навсегда. После 100 этапа души приходят быстрее. Снаряжение, сумка, заточка ячеек, навыки, книги знаний, алмазы, ларцы, крылья, камни, ключи и рекорды пещер, действующие эликсиры, оффлайн-лимит и настройки остаются.</p>'
+  let h='<div class="card"><h3>'+ico('souls')+' Перерождение</h3><p>Герой теряет золото, этап, улучшения, уровень и очки персонажа, а взамен получает души. Каждая душа даёт +5% к атаке, здоровью, защите и золоту навсегда. После 100 этапа души приходят быстрее. Снаряжение, сумка, заточка ячеек, навыки и их перерождения, книги знаний, печати, алмазы, ларцы, крылья, камни, ключи и рекорды пещер, действующие эликсиры, оффлайн-лимит и настройки остаются.</p>'
    +'<div class="stats num" style="grid-template-columns:1fr"><div><span>Души сейчас</span><b>'+S.souls+' (+'+S.souls*5+'%)</b></div>'
    +'<div><span>Рекордный этап за забег</span><b>'+S.maxStage+'</b></div>'
    +'<div><span>Души за перерождение</span><b>'+(g>0?'+'+g:'нужен этап 15')+'</b></div>'
@@ -3220,6 +3253,7 @@ $('panel').addEventListener('click',e=>{
       if(confirmKey==='sk:'+x){confirmKey='';resetSk(x);}
       else{confirmKey='sk:'+x;confirmT=Date.now()+4000;}
       break;
+    case 'skr':if(confirmKey==='skr:'+x){confirmKey='';rebirthSk(x);}else{confirmKey='skr:'+x;confirmT=Date.now()+4000;}break;
     case 'skwear':wearSk(x,+y);break;
     case 'chest':openChest(+x,+y);break;
     case 'avatar':avTry=-1;showAvatar();return;
@@ -3309,7 +3343,7 @@ setTab(null);
   if(S.wheel.pend>=0){const o=givePrize(true);if(o)toast('Колесо фортуны: '+o.w.n+' '+o.v,'#e9be74');}
 }
 requestAnimationFrame(t=>{last=t;lastDraw=t;requestAnimationFrame(frame);});
-window.__game={CAVES,caveLoot,caveTop,caveStage,caveHP,caveATK,cavePass,enterCave,sweepCave,buyKey,upSock,sockCost,STONES,get CV(){return CV;},get S(){return S;},openArk,runArk,rollArk,startSpin,WHEEL,ARK_P,ARK_SELL,get spinning(){return !!spin;},step,calc:()=>st,recalc,buyUp,openSk,upSk,resetSk,skRefund,wearSk,bookCost,openCost,cast,SK,skDesc,get act(){return act;},get B(){return B;},TITLES,hasTitle,avOpen,avBuy,AV_REQ,myTitle,enhance,enhanceWings,costWing,openChest,buyElixir,buyMeta,costUp,costEnh,rebirth,soulGain,offline,fmt,G,eHP,eATK,get H(){return H;},get E(){return E;},receive,forge,FC:FORGE_COST,bagAdd,bagCount,dropRank,chestRank,itemName,itemStats,sellPrice,cd,gainXp,freePts,xpNeed};
+window.__game={rebirthSk,SKR_COST,skV,CAVES,caveLoot,caveTop,caveStage,caveHP,caveATK,cavePass,enterCave,sweepCave,buyKey,upSock,sockCost,STONES,get CV(){return CV;},get S(){return S;},openArk,runArk,rollArk,startSpin,WHEEL,ARK_P,ARK_SELL,get spinning(){return !!spin;},step,calc:()=>st,recalc,buyUp,openSk,upSk,resetSk,skRefund,wearSk,bookCost,openCost,cast,SK,skDesc,get act(){return act;},get B(){return B;},TITLES,hasTitle,avOpen,avBuy,AV_REQ,myTitle,enhance,enhanceWings,costWing,openChest,buyElixir,buyMeta,costUp,costEnh,rebirth,soulGain,offline,fmt,G,eHP,eATK,get H(){return H;},get E(){return E;},receive,forge,FC:FORGE_COST,bagAdd,bagCount,dropRank,chestRank,itemName,itemStats,sellPrice,cd,gainXp,freePts,xpNeed};
 </script>
 
 </body></html>
