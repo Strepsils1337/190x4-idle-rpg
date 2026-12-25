@@ -772,7 +772,7 @@ function newId(){
 const NICK0='Берсерк',NICK_MAX=16;
 const cleanNick=x=>String(x).replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2060-\u2069<>]/g,'').replace(/\s+/g,' ').trim().slice(0,NICK_MAX)||NICK0;
 const esc=x=>String(x).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-function fresh(){return{v:1,me:{nick:NICK0,id:newId(),icon:0,frame:0,title:'',seen:[],own:null,gifts:[]},t:Date.now(),gold:0,souls:0,stage:1,maxStage:1,best:1,kill:0,
+function fresh(){return{v:1,me:{nick:NICK0,id:newId(),icon:0,frame:0,title:'',seen:[],own:null,gifts:[]},t:Date.now(),gold:0,souls:0,stage:1,maxStage:1,best:1,kill:0,skip:0,
   up:{atk:0,hp:0,def:0,crit:0,dodge:0,spd:0,gold:0},sk:Object.fromEntries(SKEYS.map(k=>[k,SK_START.includes(k)?1:0])),eqSk:[...SK_START],skr:Object.fromEntries(SKEYS.map(k=>[k,0])),seal:0,shard:0,heart:0,star:Object.fromEntries(SLOTS.map(k=>[k,0])),books:0,gems:0,arks:0,wg:[],keyK:0,keyS:0,stW:0,stA:0,stJ:0,caves:{day:'',best:{g:0,k:0,s:0},used:{g:0,k:0,s:0},sl:0},sock:Object.fromEntries(SLOTS.map(k=>[k,0])),wheel:{day:'',pend:-1},
   enh:Object.fromEntries(SLOTS.map(k=>[k,0])),eq:Object.fromEntries(SLOTS.map(k=>[k,null])),
   inv:[],buffs:{gold:0,atk:0,xp:0,xp2:0},meta:{off:0,bag:0},char:{lv:1,xp:0,pts:{atk:0,hp:0,def:0,crit:0,dodge:0,spd:0,gold:0}},
@@ -818,7 +818,7 @@ function migrate(s){
   }
   s.inv=out;
   for(const k of SKEYS)s.sk[k]=Math.max(SK_START.includes(k)?1:0,Math.min(SK_MAX,Math.floor(s.sk[k])));
-  s.books=Math.max(0,Math.floor(s.books));s.gems=Math.max(0,Math.floor(s.gems));s.arks=Math.max(0,Math.floor(s.arks));
+  s.skip=Math.max(0,Math.min(s.best,Math.floor(s.skip)));s.books=Math.max(0,Math.floor(s.books));s.gems=Math.max(0,Math.floor(s.gems));s.arks=Math.max(0,Math.floor(s.arks));
   s.wg=[...new Set([...s.wg,...(s.eq.wings?[s.eq.wings.r]:[])].filter(r=>Number.isInteger(r)&&r>=0&&r<RAR.length))].sort((a,b)=>a-b);
   for(const k of SKEYS)s.skr[k]=Math.max(0,Math.min(SKR_MAX,Math.floor(s.skr[k])));
   for(const k in s.star)s.star[k]=Math.max(0,Math.min(10,Math.floor(s.star[k])));
@@ -1349,7 +1349,7 @@ function rebirth(){
   const f=fresh();
   f.eq=S.eq;f.inv=S.inv;f.sk=S.sk;f.eqSk=S.eqSk;f.books=S.books;f.buffs=S.buffs;for(const k of ['skr','seal','shard','heart','star','keyK','keyS','stW','stA','stJ','caves','sock'])f[k]=S[k];f.gems=S.gems;f.arks=S.arks;f.wg=S.wg;f.wheel=S.wheel;f.me=S.me;
   f.souls=keep.souls;f.enh=keep.enh;f.meta=keep.meta;f.set=keep.set;f.stats=keep.stats;f.best=keep.best;f.stats.rebirths++;
-  S=f;resetFight();
+  S=f;resetFight();S.skip=skipFind();
   save();toast('Вы переродились. Души: '+fmt(S.souls),'#7fa9bd');
 }
 
@@ -1362,12 +1362,10 @@ function skipEasy(s){
   const mob=eHP(s)/dps,boss=7*eHP(s)/(dps*st.boss);
   return boss<=SKIP_BOSS_T&&10*hits(mob)*hit(a)+hits(boss)*hit(a*1.6)<=st.hp*SKIP_DMG;
 }
+/* считается один раз, в момент перерождения, и хранится в S.skip; после пропуска обнуляется до следующего перерождения */
+function skipFind(){let n=S.stage;while(n<S.best&&skipEasy(n))n++;return n;}
 /* этап, на который можно перейти сразу (0 - пропускать нечего) */
-function skipTo(){
-  if(CV||!S.stats.rebirths)return 0;
-  let n=S.stage;while(n<S.best&&skipEasy(n))n++;
-  return n-S.stage>=SKIP_MIN?n:0;
-}
+const skipTo=()=>!CV&&S.skip-S.stage>=SKIP_MIN?S.skip:0;
 /* проходим этапы разом: враги, боссы, золото, опыт, книги и вещи те же, что в обычном бою */
 function skipStages(){
   const to=skipTo();if(!to)return null;
@@ -1382,7 +1380,7 @@ function skipStages(){
     }
     gainXp(xp,true);S.stats.bosses++;
   }
-  S.books+=o.books;S.stats.gold+=o.gold;S.stats.kills+=o.kills;S.stage=to;S.kill=0;if(to>S.maxStage)S.maxStage=to;
+  S.books+=o.books;S.stats.gold+=o.gold;S.stats.kills+=o.kills;S.stage=to;S.kill=0;S.skip=0;if(to>S.maxStage)S.maxStage=to;
   o.lv=S.char.lv-o.lv;resetFight();save();return o;
 }
 function skipHud(){const n=skipTo(),b=$('skipBtn');if(b.hidden!==!n)b.hidden=!n;if(n&&b.dataset.n!==String(n)){b.dataset.n=n;b.innerHTML=SKIP_I+'<span>Пропустить до <b class="num">'+n+'</b> этапа</span>';}}
@@ -1390,7 +1388,7 @@ function showSkip(o){
   const m=$('modal'),b=$('modalBox'),row=(n,v)=>'<div><span>'+n+'</span><b class="num">'+v+'</b></div>';b.className='box';
   b.innerHTML='<h2>Этап '+o.to+'</h2><p style="margin:0;color:var(--muted)">Герой прошёл '+(o.to-o.from)+' '+ru(o.to-o.from,['этап','этапа','этапов'])+' без остановки.</p><div class="stats" style="grid-template-columns:1fr">'
     +row('Побеждено врагов',num(o.kills))+row('Золото','+'+fmt(o.gold))+row('Книги знаний','+'+num(o.books))+(o.lv?row('Новых уровней','+'+o.lv):'')+row('Найдено вещей',num(o.items))+(o.full?row('Не поместилось в сумку',num(o.full)):'')+(o.eq?row('Надето лучше прежних',num(o.eq)):'')+'</div>'
-    +(o.to<S.best?'<p style="margin:0">Потратьте золото и очки героя: чем он сильнее, тем дальше можно пропустить.</p>':'')+'<button class="btn pri" id="itClose">Продолжить</button>';
+    +'<p style="margin:0">Пропуск даётся один раз за перерождение.</p><button class="btn pri" id="itClose">Продолжить</button>';
   m.hidden=false;$('itClose').onclick=closeItem;m.onclick=e=>{if(e.target===m)closeItem();};
 }
 
@@ -3617,7 +3615,7 @@ setTab(null);
 }
 cloudStart().then(()=>{if(tab==='souls')renderPanel(true);});
 requestAnimationFrame(t=>{last=t;lastDraw=t;requestAnimationFrame(frame);});
-window.__game={skipTo,skipStages,skipEasy,cloudSync,get cloud(){return cloud;},starSum,starDrop,upStar,canStar,STAR_COST,SETS,setRank,setVal,rebirthSk,SKR_COST,skV,CAVES,caveLoot,caveTop,caveStage,caveHP,caveATK,cavePass,enterCave,sweepCave,buyKey,upSock,sockCost,STONES,get CV(){return CV;},get S(){return S;},openArk,runArk,rollArk,startSpin,WHEEL,ARK_P,ARK_SELL,get spinning(){return !!spin;},step,calc:()=>st,recalc,buyUp,openSk,upSk,resetSk,skRefund,wearSk,bookCost,openCost,cast,SK,skDesc,get act(){return act;},get B(){return B;},TITLES,hasTitle,avOpen,avBuy,AV_REQ,myTitle,enhance,enhanceWings,costWing,openChest,buyElixir,buyMeta,costUp,costEnh,rebirth,soulGain,offline,fmt,G,eHP,eATK,get H(){return H;},get E(){return E;},receive,forge,FC:FORGE_COST,bagAdd,bagCount,dropRank,chestRank,itemName,itemStats,sellPrice,cd,gainXp,freePts,xpNeed};
+window.__game={skipTo,skipStages,skipFind,cloudSync,get cloud(){return cloud;},starSum,starDrop,upStar,canStar,STAR_COST,SETS,setRank,setVal,rebirthSk,SKR_COST,skV,CAVES,caveLoot,caveTop,caveStage,caveHP,caveATK,cavePass,enterCave,sweepCave,buyKey,upSock,sockCost,STONES,get CV(){return CV;},get S(){return S;},openArk,runArk,rollArk,startSpin,WHEEL,ARK_P,ARK_SELL,get spinning(){return !!spin;},step,calc:()=>st,recalc,buyUp,openSk,upSk,resetSk,skRefund,wearSk,bookCost,openCost,cast,SK,skDesc,get act(){return act;},get B(){return B;},TITLES,hasTitle,avOpen,avBuy,AV_REQ,myTitle,enhance,enhanceWings,costWing,openChest,buyElixir,buyMeta,costUp,costEnh,rebirth,soulGain,offline,fmt,G,eHP,eATK,get H(){return H;},get E(){return E;},receive,forge,FC:FORGE_COST,bagAdd,bagCount,dropRank,chestRank,itemName,itemStats,sellPrice,cd,gainXp,freePts,xpNeed};
 </script>
 
 </body></html>
