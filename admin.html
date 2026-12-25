@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<title>Промокоды берсерка</title>
+<style>
+:root{color-scheme:dark;--bg:#0c0f16;--card:#141924;--in:#0a0d14;--line:#343b4a;--gold:#c99a56;--fg:#ece7dc;--dim:#9aa3b2;--red:#d4565c;--ok:#7bcf8e}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.45 system-ui,sans-serif}
+main{max-width:720px;margin:auto;padding:20px 16px 60px;display:grid;gap:18px}[hidden]{display:none!important}
+h1{font:700 26px/1.2 Georgia,serif;margin:0;color:#f0d9ae}h2{font:700 19px/1.2 Georgia,serif;margin:0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:16px;display:grid;gap:12px}
+label{display:grid;gap:4px;font-size:14px;color:var(--dim);min-width:0}
+input,select{width:100%;min-width:0;font:inherit;color:var(--fg);background:var(--in);border:1px solid var(--line);border-radius:4px;padding:9px 10px}
+:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:10px}
+button{font:600 15px/1.2 system-ui,sans-serif;color:var(--fg);background:#232a38;border:1px solid var(--line);border-radius:4px;padding:10px 14px;cursor:pointer}
+button.pri{background:#7a4a1c;border-color:var(--gold)}button.red{border-color:var(--red);color:#ffb3b6}button:disabled{opacity:.5}
+.b{display:flex;flex-wrap:wrap;gap:8px}.msg{position:sticky;top:0;z-index:1;margin:0;padding:8px 0;background:var(--bg);color:var(--ok)}.msg:empty{display:none}.msg.bad{color:#ff9a9e}
+.top{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 12px;align-items:baseline}.code{font-weight:700;font-size:19px;overflow-wrap:anywhere}
+.tag{font-size:13px;padding:2px 9px;border-radius:9px;border:1px solid var(--ok);color:var(--ok)}.tag.off{border-color:var(--dim);color:var(--dim)}p{margin:0}.dim{color:var(--dim);font-size:14px}
+</style></head><body><main>
+<h1>Промокоды</h1>
+<form class="card" id="login"><label>Пароль владельца<input id="key" type="password" autocomplete="current-password" required></label><button class="pri">Войти</button></form>
+<p class="msg" id="msg" role="status"></p>
+<form class="card" id="form" hidden><h2 id="ft">Новый промокод</h2>
+<label>Код (буквы и цифры, не меньше трёх; регистр не важен)<input id="code" maxlength="40" autocomplete="off" required></label>
+<div class="g" id="res"></div>
+<label>Текст в окне награды, если нужен<input id="text" maxlength="300" autocomplete="off"></label>
+<div class="g"><label>Сколько игроков (пусто: без лимита)<input id="max" type="number" min="1" inputmode="numeric"></label><label>Последний день (пусто: бессрочно)<input id="until" type="date"></label><label>С какого этапа (пусто: с любого)<input id="stage" type="number" min="1" inputmode="numeric"></label></div>
+<div class="b"><button class="pri" id="save">Создать</button><button type="button" id="cancel" hidden>Отмена</button></div></form>
+<div id="list" style="display:grid;gap:12px"></div>
+</main><script>
+const $=i=>document.getElementById(i),R={gems:'Алмазы',arks:'Ларцы',books:'Книги знаний',souls:'Души',gold:'Золото',seal:'Печати древних',shard:'Осколки рассвета',heart:'Сердца титана'};
+const W=['Обычный','Необычный','Редкий','Эпический','Легендарный','Мифический','Мифический+','S','SS','SSS','SR','SSR','SSSR'];
+const ERR={bad_key:'Неверный пароль',too_many:'Слишком много попыток, подождите 10 минут',no_key:'Пароль ещё не задан: добавьте секрет ADMIN_KEY (не короче 12 знаков) в настройках воркера',no_db:'База не подключена',short_code:'Код слишком короткий: нужно не меньше трёх букв или цифр',no_reward:'Укажите хотя бы одну награду',bad_until:'Неверная дата',exists:'Такой код уже есть. Измените его в списке ниже',gone:'Этого кода уже нет, обновите страницу'};
+for(const k in R)$('res').insertAdjacentHTML('beforeend','<label>'+R[k]+'<input id="r_'+k+'" type="number" min="1" inputmode="numeric"></label>');
+$('res').insertAdjacentHTML('beforeend','<label>Крылья<select id="r_wings"><option value="">Нет</option>'+W.map(x=>'<option>'+x+'</option>').join('')+'</select></label>');
+let key='',edit=null,busy=false;const mem={get(){try{return sessionStorage.getItem('adm')||'';}catch(e){return '';}},set(v){try{v?sessionStorage.setItem('adm',v):sessionStorage.removeItem('adm');}catch(e){}}};
+const say=(t,bad)=>{$('msg').textContent=t;$('msg').className='msg'+(bad?' bad':'');};
+async function call(d,b){
+  if(busy)return null;busy=true;
+  try{const q=await fetch('/api/admin',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({...b,do:d,key})}),o=await q.json();
+    if(!q.ok){if(o.error==='bad_key'){mem.set('');$('login').hidden=false;$('form').hidden=true;$('list').textContent='';}say(ERR[o.error]||'Сервер не ответил, попробуйте позже',true);return null;}
+    show(o);return o;}catch(e){say('Нет связи с сервером',true);return null;}finally{busy=false;}
+}
+const day=d=>d.split('-').reverse().join('.'),num=n=>Number(n).toLocaleString('ru-RU');
+function show(o){
+  $('login').hidden=true;$('form').hidden=false;mem.set(key);const L=$('list');L.textContent='';
+  if(!o.promos.length)L.innerHTML='<p class="dim">Промокодов пока нет.</p>';
+  for(const p of o.promos){
+    const c=document.createElement('div');c.className='card';const el=(t,cl,tx)=>{const e=document.createElement(t);e.className=cl||'';e.textContent=tx;return e;};
+    const st=!p.active?'выключен':p.until&&o.today>p.until?'срок вышел':p.max&&p.used>=p.max?'разобрали':'';
+    const top=el('div','top','');top.append(el('span','code',p.code),el('span','tag'+(st?' off':''),st||'работает'));
+    const rw=Object.keys(R).filter(k=>p.reward[k]).map(k=>R[k]+': '+num(p.reward[k]));if(p.reward.wings)rw.push('Крылья: '+p.reward.wings);
+    c.append(top,el('p','',rw.join(', ')));if(p.reward.text)c.append(el('p','dim','«'+p.reward.text+'»'));
+    c.append(el('p','dim','Активировали: '+p.used+(p.max?' из '+p.max:'')+(p.until?' · до '+day(p.until):'')+(p.stage?' · с '+p.stage+' этапа':'')));
+    const b=el('div','b',''),ch=el('button','','Изменить'),on=el('button','',p.active?'Выключить':'Включить'),del=el('button','red','Удалить');
+    ch.onclick=()=>fill(p);on.onclick=async()=>{if(await call('active',{id:p.id,on:!p.active}))say(p.active?'Код выключен':'Код включён');};
+    let sure=0;del.onclick=async()=>{if(!sure){sure=1;del.textContent='Точно удалить?';setTimeout(()=>{sure=0;del.textContent='Удалить';},4000);return;}if(await call('del',{id:p.id})){if(edit===p.id)fill(null);say('Код удалён');}};
+    b.append(ch,on,del);c.append(b);L.append(c);
+  }
+}
+function fill(p){
+  edit=p?p.id:null;$('ft').textContent=p?'Изменить '+p.code:'Новый промокод';$('save').textContent=p?'Сохранить':'Создать';$('cancel').hidden=!p;$('code').value=p?p.code:'';$('code').readOnly=!!p;
+  for(const k in R)$('r_'+k).value=p&&p.reward[k]||'';$('r_wings').value=p&&p.reward.wings||'';$('text').value=p&&p.reward.text||'';$('max').value=p&&p.max||'';$('until').value=p&&p.until||'';$('stage').value=p&&p.stage||'';
+  if(p)$('form').scrollIntoView({behavior:'smooth'});
+}
+$('login').onsubmit=async e=>{e.preventDefault();key=$('key').value;if(await call('list'))say('');};
+$('form').onsubmit=async e=>{e.preventDefault();const reward={wings:$('r_wings').value,text:$('text').value};for(const k in R)reward[k]=$('r_'+k).value;const name=$('code').value.trim(),was=edit;
+  if(await call('put',{code:name,edit:!!edit,reward,max:$('max').value,until:$('until').value,stage:$('stage').value})){fill(null);say(was?'Изменения сохранены':'Промокод '+name+' создан и уже работает');}};
+$('cancel').onclick=()=>fill(null);key=mem.get();if(key)call('list');
+</script></body></html>
