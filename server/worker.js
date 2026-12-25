@@ -1,12 +1,21 @@
 /* Облако «Чёрного берсерка»: хранит сохранения игроков в базе D1.
    Игрок входит по секретному коду. В базе лежит только отпечаток (SHA-256) кода, сам код известен лишь игроку. */
+import PROMO from './promo.json';
+/* Промокоды лежат в server/promo.json, наружу этот файл не отдаётся. Поля: code - сам код, дальше награда как в gifts.json
+   (gems, books, souls, gold, arks, seal, shard, heart, wings, text), limit - сколько игроков могут активировать,
+   until - последний день по Киеву (ГГГГ-ММ-ДД), stage - с какого рекордного этапа. Последние три не обязательны. */
+const REWARD = ['gems', 'books', 'souls', 'gold', 'arks', 'seal', 'shard', 'heart', 'wings', 'text'];
+const cleanPromo = x => String(x || '').toUpperCase().replace(/Ё/g, 'Е').replace(/[^0-9A-ZА-Я]/g, '').slice(0, 40);
+const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Kiev', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+
 const ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ'; // 32 знака без похожих друг на друга
 const MAX_SAVE = 200000; // байт
 const DAY = 86400e3;
-const SCHEMA = `CREATE TABLE IF NOT EXISTS players(
+const SCHEMA = [`CREATE TABLE IF NOT EXISTS players(
   code_hash TEXT PRIMARY KEY, pid TEXT NOT NULL UNIQUE, nick TEXT NOT NULL, stage INTEGER NOT NULL, souls REAL NOT NULL,
   data TEXT NOT NULL, rev INTEGER NOT NULL, dev TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL,
-  backup TEXT, backup_at INTEGER NOT NULL DEFAULT 0)`;
+  backup TEXT, backup_at INTEGER NOT NULL DEFAULT 0)`,
+  `CREATE TABLE IF NOT EXISTS promo_uses(promo TEXT NOT NULL, pid TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY(promo,pid)) WITHOUT ROWID`];
 
 const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
 const fail = (status, error, extra) => json({ error, ...extra }, status);
@@ -41,7 +50,27 @@ function tooMany(ip) {
   return a.length > 10;
 }
 
+/* подбор промокодов: не больше 10 неверных попыток за 10 минут с одного адреса */
+const wrong = new Map();
+const wrongs = ip => (wrong.get(ip) || []).filter(t => Date.now() - t < 600e3);
+
 const api = {
+  /* промокод: один раз на героя. Повторный запрос того же героя снова вернёт награду (вдруг ответ потерялся в пути),
+     а дважды её не выдаст сама игра: она помнит полученное */
+  async promo(req, db, body) {
+    const ip = req.headers.get('cf-connecting-ip') || '-', bad = wrongs(ip); if (bad.length >= 10) return fail(429, 'too_many');
+    const pid = String(body.pid || ''); if (!/^BRS-[0-9A-Z]{4}-[0-9A-Z]{4}$/.test(pid)) return fail(400, 'bad_id');
+    const id = cleanPromo(body.promo), p = id && PROMO.find(x => cleanPromo(x.code) === id);
+    if (!p) { if (wrong.size > 5000) wrong.clear(); wrong.set(ip, [...bad, Date.now()]); return fail(404, 'no_promo'); }
+    const reward = Object.fromEntries(REWARD.filter(k => p[k] != null).map(k => [k, p[k]])), done = again => json({ promo: id, reward, again });
+    if (await db.prepare('SELECT 1 FROM promo_uses WHERE promo=? AND pid=?').bind(id, pid).first()) return done(true);
+    if (p.until && today() > p.until) return fail(410, 'expired');
+    if (p.stage && !(body.stage >= p.stage)) return fail(403, 'stage', { stage: p.stage });
+    const now = Date.now(), r = p.limit
+      ? await db.prepare('INSERT INTO promo_uses(promo,pid,at) SELECT ?1,?2,?3 WHERE (SELECT COUNT(*) FROM promo_uses WHERE promo=?1)<?4 ON CONFLICT DO NOTHING').bind(id, pid, now, p.limit).run()
+      : await db.prepare('INSERT INTO promo_uses(promo,pid,at) VALUES(?,?,?) ON CONFLICT DO NOTHING').bind(id, pid, now).run();
+    return r.meta.changes ? done(false) : fail(410, 'used_up');
+  },
   /* включить облако: создаём запись и отдаём код, больше он нигде не появится */
   async new(req, db, body) {
     if (tooMany(req.headers.get('cf-connecting-ip') || '-')) return fail(429, 'too_many');
@@ -97,11 +126,11 @@ export default {
     let body; try { body = await req.json(); } catch { return fail(400, 'bad_json'); }
     if (!body || typeof body !== 'object') return fail(400, 'bad_json');
     let h = null;
-    if (name !== 'new') { const c = cleanCode(body.code); if (c.length !== 16) return fail(404, 'no_code'); h = await hash(c); }
+    if (name !== 'new' && name !== 'promo') { const c = cleanCode(body.code); if (c.length !== 16) return fail(404, 'no_code'); h = await hash(c); }
     const run = () => api[name](req, env.DB, body, h);
     try { return await run(); } catch (e) {
       if (!/no such table/i.test(String(e))) { console.error(e); return fail(500, 'server'); }
-      try { await env.DB.prepare(SCHEMA.replace(/\s+/g, ' ')).run(); return await run(); } catch (e2) { console.error(e2); return fail(500, 'server'); }
+      try { for (const q of SCHEMA) await env.DB.prepare(q.replace(/\s+/g, ' ')).run(); return await run(); } catch (e2) { console.error(e2); return fail(500, 'server'); }
     }
   }
 };

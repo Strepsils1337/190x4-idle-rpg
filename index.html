@@ -2881,12 +2881,16 @@ function takeGift(g){
 }
 function checkGifts(){
   if(giftOff||spin||!$('modal').hidden)return;
-  const g=giftBox.find(giftOk);if(!g)return;const w=giftWing(g);
+  const g=giftBox.find(giftOk);if(g)giftShow(g,'Вам подарок');
+}
+/* taken: награда уже начислена, окно только показывает её */
+function giftShow(g,title,taken){
+  const w=giftWing(g);
   const m=$('modal'),b=$('modalBox');b.className='box prizeBox giftBox';
-  b.innerHTML='<div class="s">Вам подарок</div><div class="prizeIco" style="--rc:'+(w>=0?RAR[w].c:'#6fb1ff')+'">'+(w>=0?'<img class="ico" alt="" src="'+wingPic(w)+'">':ico(Object.values(GIFT_RES)[Object.keys(GIFT_RES).findIndex(k=>giftSum(g,k))][1]))+'</div>'+(g.text?'<p>'+esc(String(g.text).slice(0,300))+'</p>':'')
-    +'<div class="giftList">'+(w>=0?'<div><img class="ico" alt="" src="'+wingPic(w)+'"><span>'+itemName({slot:'wings',r:w})+'</span><b style="color:'+RAR[w].c+'">'+RAR[w].n+'</b></div>':'')+Object.keys(GIFT_RES).filter(k=>giftSum(g,k)).map(k=>'<div>'+ico(GIFT_RES[k][1])+'<span>'+GIFT_RES[k][0]+'</span><b class="num">+'+(giftSum(g,k)<1e9?num(giftSum(g,k)):fmt(giftSum(g,k)))+'</b></div>').join('')+'</div><button class="btn pri" id="giftGo">Забрать</button>';
-  m.hidden=false;m.onclick=e=>{if(e.target===m){giftOff=true;closeItem();}};
-  $('giftGo').onclick=()=>{takeGift(g);closeItem();};
+  b.innerHTML='<div class="s">'+title+'</div><div class="prizeIco" style="--rc:'+(w>=0?RAR[w].c:'#6fb1ff')+'">'+(w>=0?'<img class="ico" alt="" src="'+wingPic(w)+'">':ico(Object.values(GIFT_RES)[Object.keys(GIFT_RES).findIndex(k=>giftSum(g,k))][1]))+'</div>'+(g.text?'<p>'+esc(String(g.text).slice(0,300))+'</p>':'')
+    +'<div class="giftList">'+(w>=0?'<div><img class="ico" alt="" src="'+wingPic(w)+'"><span>'+itemName({slot:'wings',r:w})+'</span><b style="color:'+RAR[w].c+'">'+RAR[w].n+'</b></div>':'')+Object.keys(GIFT_RES).filter(k=>giftSum(g,k)).map(k=>'<div>'+ico(GIFT_RES[k][1])+'<span>'+GIFT_RES[k][0]+'</span><b class="num">+'+(giftSum(g,k)<1e9?num(giftSum(g,k)):fmt(giftSum(g,k)))+'</b></div>').join('')+'</div><button class="btn pri" id="giftGo">'+(taken?'Отлично':'Забрать')+'</button>';
+  m.hidden=false;m.onclick=e=>{if(e.target===m){if(!taken)giftOff=true;closeItem();}};
+  $('giftGo').onclick=()=>{if(!taken)takeGift(g);closeItem();};
 }
 loadGifts();setInterval(loadGifts,6e5);
 
@@ -3207,6 +3211,30 @@ async function cloudEnter(){
     $('itClose').onclick=closeItem;$('clTake').onclick=()=>{box.value='';cloud={code:code.replace(/(.{4})(?=.)/g,'$1-')};closeItem();try{cloudApply(o,o.save);}catch(e){cloudWrite(null);toast('Сохранение в облаке повреждено','#c4414a');}};
   }catch(e){toast('Облако не ответило, попробуйте позже','#c4414a');}
 }
+/* ============ промокоды ============
+   Проверяет сервер, список кодов в игре не виден. Полученные коды помнит S.me.gifts, как и подарки. */
+let promoBusy=false;
+async function promoEnter(){
+  const box=$('promoIn'),code=box.value.trim();if(!code||promoBusy)return code?undefined:toast('Введите промокод','#c4414a');
+  const hero=S.me.id,no=(t)=>toast(t,'#c4414a');promoBusy=true;
+  try{const {st:c,o}=await cloudCall('promo',{promo:code,pid:hero,stage:S.best});
+    if(S.me.id!==hero)return; /* пока ждали ответа, загрузили другого героя */
+    if(c===200){
+      const g={...o.reward,no:'promo:'+o.promo,to:S.me.id};
+      if(S.me.gifts.includes(g.no))no('Этот промокод вы уже использовали');
+      else if(takeGift(g)){if($('promoIn'))$('promoIn').value='';cloudSync();if($('modal').hidden)giftShow(g,'Награда за промокод',true);else toast('Промокод принят, награда получена','#e9be74');}
+      else no('Промокод не сработал, напишите автору игры');
+    }else if(c===404)no('Такого промокода нет');else if(c===429)no('Слишком много попыток, подождите 10 минут');
+    else if(c===403)no('Промокод работает с '+o.stage+' этапа');
+    else if(c===410)no(o.error==='expired'?'Срок промокода истёк':'Промокод уже разобрали');
+    else no('Сервер не ответил, попробуйте позже');
+  }catch(e){no('Нет связи с сервером, попробуйте позже');}
+  finally{promoBusy=false;}
+}
+function promoCard(){
+  return '<div class="card" id="promoCard"><h3>Промокод</h3>'+(cloudUp?'<div class="cloudIn"><input id="promoIn" type="text" maxlength="40" placeholder="Введите промокод" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Промокод"><button class="btn pri" data-a="promo">Получить</button></div>'
+    :'<p>'+(cloudUp===null?'Проверяю связь…':'Промокоды работают на сайте игры.')+'</p>')+'</div>';
+}
 function cloudCard(){
   let h='<div class="card" id="cloudCard"><h3>Облако</h3>';
   if(cloudUp===null)return h+'<p>Проверяю связь…</p></div>';
@@ -3228,7 +3256,7 @@ function paneSouls(){
    +'<div><span>Побеждено боссов</span><b>'+fmt(S.stats.bosses)+'</b></div><div><span>Поражений</span><b>'+fmt(S.stats.deaths)+'</b></div>'
    +'<div><span>Золота добыто</span><b>'+fmt(S.stats.gold)+'</b></div><div><span>Перерождений</span><b>'+S.stats.rebirths+'</b></div>'
    +'<div><span>Лучший этап за всё время</span><b>'+S.best+'</b></div></div></div>';
-  h+=cloudCard();
+  h+=promoCard()+cloudCard();
   h+='<div class="card" id="dataCard"><h3>Данные</h3><p>'+(storageOK?'Прогресс сохраняется в этом браузере каждые несколько секунд.':'Браузер не даёт сохранять прогресс. Перенесите его кодом ниже, иначе он пропадёт при закрытии страницы.')+'</p>'
    +'<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-a="export">Показать код сохранения</button><button class="btn" data-a="import">Загрузить из кода</button></div>'
    +'<textarea id="saveBox" placeholder="Код сохранения появится здесь. Чтобы загрузить, вставьте его сюда." spellcheck="false"></textarea>'
@@ -3356,7 +3384,7 @@ function renderPanel(force){
   if(!tab)return;
   const p=$('panel');
   if(tab==='souls'&&!force){ /* не затираем поле с кодом сохранения */
-    for(const id of ['saveBox','cloudIn']){const box=document.getElementById(id);if(box&&(box.value||document.activeElement===box))return;}
+    for(const id of ['saveBox','cloudIn','promoIn']){const box=document.getElementById(id);if(box&&(box.value||document.activeElement===box))return;}
   }
   if(tab==='me'&&!force&&document.activeElement===$('nickIn'))return; /* не мешаем вводить никнейм */
   const top=p.scrollTop;
@@ -3364,9 +3392,9 @@ function renderPanel(force){
   if(!force&&html===p.lastMarkup)return;
   p.dataset.section=tab==='char'&&charView==='hero'?'doll':tab;
   const active=p.contains(document.activeElement)?document.activeElement.dataset.a:null;
-  const code=document.getElementById('saveBox')?.value,ccode=document.getElementById('cloudIn')?.value;
+  const code=document.getElementById('saveBox')?.value,ccode=document.getElementById('cloudIn')?.value,pcode=document.getElementById('promoIn')?.value;
   p.innerHTML=html;p.lastMarkup=html;
-  if(code&&$('saveBox'))$('saveBox').value=code;if(ccode&&$('cloudIn'))$('cloudIn').value=ccode;
+  if(code&&$('saveBox'))$('saveBox').value=code;if(ccode&&$('cloudIn'))$('cloudIn').value=ccode;if(pcode&&$('promoIn'))$('promoIn').value=pcode;
   if(active)p.querySelector('[data-a="'+CSS.escape(active)+'"]')?.focus({preventScroll:true});
   p.scrollTop=top;wheelAnim();
   markTabs();
@@ -3455,6 +3483,7 @@ $('panel').addEventListener('click',e=>{
       else{confirmKey='rebirth';confirmT=Date.now()+4000;}
       break;
     case 'cloudon':cloudOn();return;
+    case 'promo':promoEnter();return;
     case 'cloudin':cloudEnter();return;
     case 'cloudcode':cloudShow();return;
     case 'cloudsync':cloudSync(true).then(()=>renderPanel(true));return;
