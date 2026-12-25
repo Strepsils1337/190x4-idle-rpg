@@ -2520,7 +2520,7 @@ function metrics(){
   const dps=st.atk*st.aspd*(1+st.crit*(st.critDmg-1));
   const fields=[
     ['Атака',fmt(st.atk)],['Здоровье',fmt(st.hp)],['Защита',fmt(st.def)+' <small>('+pc(red)+')</small>'],['Урон/с',fmt(dps)],
-    ['Шанс крита',pc(st.crit)+(st.crit>=.8?' <small>(предел)</small>':'')],['Урон крита',pc(st.critDmg)],['Уклонение',(st.dodge*100).toFixed(1).replace('.',',')+'%'+(st.dodge>=DODGE_MAX?' <small>(предел)</small>':'')],['Скорость',st.aspd.toFixed(2)+'/с'+(st.aspd>=3?' <small>(предел)</small>':'')],['Золото','×'+st.goldM.toFixed(2)]
+    ['Шанс крита',pc(st.crit)+(st.crit>=.8?' <small>(предел)</small>':'')],['Урон крита',pc(st.critDmg)],['Уклонение',(st.dodge*100).toFixed(1).replace('.',',')+'%'+(st.dodge>=DODGE_MAX?' <small>(предел)</small>':'')],['Скорость',st.aspd.toFixed(2)+'/с'+(st.aspd>=3?' <small>(предел)</small>':'')],['Золото','×'+(st.goldM<1000?st.goldM.toFixed(2):fmt(st.goldM))]
   ];
   return '<div class="metrics num" title="Защита против врагов текущего этапа">'+fields.map(([n,v])=>'<div><span>'+n+'</span><b>'+v+'</b></div>').join('')+'</div>';
 }
