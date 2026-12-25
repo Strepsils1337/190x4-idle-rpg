@@ -727,7 +727,7 @@ const CHEST=[
   {n:'Деревянный сундук',mul:40,w:[55,30,12,2.7,.3,0],d:'Чаще всего обычные и необычные вещи'},
   {n:'Железный сундук',mul:300,w:[0,30,45,20,4.8,.2],d:'От необычных, шанс на эпические и выше'},
   {n:'Королевский сундук',mul:2500,w:[0,0,0,70,27,3],d:'Только эпические, легендарные и мифические'},
-  {n:'Божественный сундук',mul:12000,w:[0,0,0,65,27,5,2.5,.5],d:'Как королевский, но с шансом 2,5% на Мифический+ и 0,5% на S'}
+  {n:'Божественный сундук',mul:50000,st:37,w:[0,0,0,0,0,92,7,1],d:'Только Мифические и выше: Мифический+ 7%, S 1%'} /* st: с какого этапа забега открывается */
 ];
 
 /* ============ сохранение ============ */
@@ -1208,7 +1208,9 @@ function enhance(sl){
   const c=costEnh(sl);if(S.gold<c)return;
   S.gold-=c;S.enh[sl]++;recalc();
 }
+const chestOpen=t=>S.maxStage>=(CHEST[t].st||1);
 function openChest(t,n,free,quiet){
+  if(!free&&!chestOpen(t))return;
   const ch=CHEST[t],c=free?0:ch.mul*6;let done=0;const got=[];
   for(let i=0;i<n;i++){
     if(S.gold<c)break;
@@ -2829,10 +2831,10 @@ function shopChests(){
   CHEST.forEach((ch,i)=>{
     const c=ch.mul*6;
     h+='<div class="card"><div class="row"><div class="lead">'+ib('chest'+i,CH_COL[i])+'<div><div class="t">'+ch.n+'</div><div class="s">'+ch.d+'. Вещи высокого ранга выпадают, когда этап дорос до них.</div></div></div></div>'
-     +'<div style="display:flex;gap:8px"><button class="btn pri num" style="flex:1" data-a="chest:'+i+':1" '+(canB(c)?'':'disabled')+'>×1<small>'+fmt(c)+'</small></button>'
+     +(chestOpen(i)?'<div style="display:flex;gap:8px"><button class="btn pri num" style="flex:1" data-a="chest:'+i+':1" '+(canB(c)?'':'disabled')+'>×1<small>'+fmt(c)+'</small></button>'
      +'<button class="btn num" style="flex:1" data-a="chest:'+i+':10" '+(canB(c*10)?'':'disabled')+'>×10<small>'+fmt(c*10)+'</small></button>'
      +'<button class="btn num" style="flex:1" data-a="chest:'+i+':20" '+(canB(c*20)?'':'disabled')+'>×20<small>'+fmt(c*20)+'</small></button>'
-     +'<button class="btn num" style="flex:1" data-a="chest:'+i+':50" '+(canB(c*50)?'':'disabled')+'>×50<small>'+fmt(c*50)+'</small></button></div></div>';
+     +'<button class="btn num" style="flex:1" data-a="chest:'+i+':50" '+(canB(c*50)?'':'disabled')+'>×50<small>'+fmt(c*50)+'</small></button></div></div>':'<div class="s mxd">'+ico('lock')+' Откроется на '+ch.st+' этапе. Рекорд за забег: '+S.maxStage+'.</div></div>');
   });
   return h;
 }
