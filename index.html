@@ -752,7 +752,7 @@ const NICK0='Берсерк',NICK_MAX=16;
 const cleanNick=x=>String(x).replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2060-\u2069<>]/g,'').replace(/\s+/g,' ').trim().slice(0,NICK_MAX)||NICK0;
 const esc=x=>String(x).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 function fresh(){return{v:1,me:{nick:NICK0,id:newId(),icon:0,frame:0,title:'',seen:[],own:null,gifts:[]},t:Date.now(),gold:0,souls:0,stage:1,maxStage:1,best:1,kill:0,
-  up:{atk:0,hp:0,def:0,crit:0,dodge:0,spd:0,gold:0},sk:Object.fromEntries(SKEYS.map(k=>[k,SK_START.includes(k)?1:0])),eqSk:[...SK_START],books:0,gems:0,arks:0,wg:[],keyK:0,keyS:0,stW:0,stA:0,stJ:0,cave:{day:'',best:{g:0,k:0,s:0},used:{g:0,k:0,s:0},buy:{k:0,s:0}},sock:Object.fromEntries(SLOTS.map(k=>[k,0])),wheel:{day:'',pend:-1},
+  up:{atk:0,hp:0,def:0,crit:0,dodge:0,spd:0,gold:0},sk:Object.fromEntries(SKEYS.map(k=>[k,SK_START.includes(k)?1:0])),eqSk:[...SK_START],books:0,gems:0,arks:0,wg:[],keyK:0,keyS:0,stW:0,stA:0,stJ:0,caves:{day:'',best:{g:0,k:0,s:0},used:{g:0,k:0,s:0},buy:{k:0,s:0}},sock:Object.fromEntries(SLOTS.map(k=>[k,0])),wheel:{day:'',pend:-1},
   enh:Object.fromEntries(SLOTS.map(k=>[k,0])),eq:Object.fromEntries(SLOTS.map(k=>[k,null])),
   inv:[],buffs:{gold:0,atk:0,xp:0},meta:{off:0,bag:0},char:{lv:1,xp:0,pts:{atk:0,hp:0,def:0,crit:0,dodge:0,spd:0,gold:0}},
   set:{bagBy:'rar',bagDir:-1,autoEquip:true,autoBoss:true,buy:1,speed:1,autoSk:Object.fromEntries(SKEYS.map(k=>[k,true]))},rate:{gold:0,kills:0,xp:0},
@@ -800,7 +800,7 @@ function migrate(s){
   s.books=Math.max(0,Math.floor(s.books));s.gems=Math.max(0,Math.floor(s.gems));s.arks=Math.max(0,Math.floor(s.arks));
   s.wg=[...new Set([...s.wg,...(s.eq.wings?[s.eq.wings.r]:[])].filter(r=>Number.isInteger(r)&&r>=0&&r<RAR.length))].sort((a,b)=>a-b);
   for(const k of ['keyK','keyS','stW','stA','stJ'])s[k]=Math.max(0,Math.floor(s[k]));
-  for(const c in s.cave.best)s.cave.best[c]=Math.max(0,Math.min(100,Math.floor(s.cave.best[c])));
+  for(const c in s.caves.best)s.caves.best[c]=Math.max(0,Math.min(100,Math.floor(s.caves.best[c])));
   for(const k in s.sock)s.sock[k]=Math.max(0,Math.min(50,Math.floor(s.sock[k])));
   s.enh.wings=Math.max(0,Math.min(W_ENH_MAX,Math.floor(s.enh.wings)));s.wheel.day=String(s.wheel.day);s.wheel.pend=Math.max(-1,Math.floor(s.wheel.pend));
   { /* в бою ровно четыре разных открытых навыка */
@@ -1295,7 +1295,7 @@ function rebirth(){
   const g=soulGain();if(g<1)return;
   const keep={souls:S.souls+g,meta:S.meta,set:S.set,stats:S.stats,best:S.best,enh:S.enh,char:S.char};
   const f=fresh();
-  f.eq=S.eq;f.inv=S.inv;f.sk=S.sk;f.eqSk=S.eqSk;f.books=S.books;f.buffs=S.buffs;for(const k of ['keyK','keyS','stW','stA','stJ','cave','sock'])f[k]=S[k];f.gems=S.gems;f.arks=S.arks;f.wg=S.wg;f.wheel=S.wheel;f.me=S.me;
+  f.eq=S.eq;f.inv=S.inv;f.sk=S.sk;f.eqSk=S.eqSk;f.books=S.books;f.buffs=S.buffs;for(const k of ['keyK','keyS','stW','stA','stJ','caves','sock'])f[k]=S[k];f.gems=S.gems;f.arks=S.arks;f.wg=S.wg;f.wheel=S.wheel;f.me=S.me;
   f.souls=keep.souls;f.enh=keep.enh;f.meta=keep.meta;f.set=keep.set;f.stats=keep.stats;f.best=keep.best;f.stats.rebirths++;
   S=f;resetFight();
   save();toast('Вы переродились. Души: '+S.souls,'#7fa9bd');
@@ -2827,13 +2827,13 @@ const caveLoot=(c,l)=>c==='g'?{k:'gems',v:Math.round(10+.9*l),n:'Алмазы',i
   :c==='k'?{k:'books',v:Math.round(300*(2+.04*l)*bookAmt(caveStage(l))),n:'Книги знаний',ico:'t_skills'}
   :(()=>{const t='WAJ'[(l-1)%3],q=STONES[t];return {k:q.k,v:Math.round(5+.45*l),n:q.n,ico:q.k};})();
 /* новый день: бесплатные проходы и покупка ключей начинаются заново */
-function caveDay(){const d=dayKey();if(S.cave.day!==d){S.cave.day=d;S.cave.used={g:0,k:0,s:0};S.cave.buy={k:0,s:0};}}
-const caveFree=c=>{caveDay();return Math.max(0,CAVE_FREE-S.cave.used[c]);};
+function caveDay(){const d=dayKey();if(S.caves.day!==d){S.caves.day=d;S.caves.used={g:0,k:0,s:0};S.caves.buy={k:0,s:0};}}
+const caveFree=c=>{caveDay();return Math.max(0,CAVE_FREE-S.caves.used[c]);};
 const cavePass=c=>caveFree(c)+(CAVES[c].key?S[CAVES[c].key]:0);
-function caveSpend(c){if(caveFree(c)>0)S.cave.used[c]++;else if(CAVES[c].key&&S[CAVES[c].key]>0)S[CAVES[c].key]--;else return false;return true;}
+function caveSpend(c){if(caveFree(c)>0)S.caves.used[c]++;else if(CAVES[c].key&&S[CAVES[c].key]>0)S[CAVES[c].key]--;else return false;return true;}
 let caveSel={g:0,k:0,s:0}; /* caveSel - выбранный уровень (0 - следующий) */
-/* уровень открыт, если пройден предыдущий или герой уже побеждал босса такой силы */
-const caveTop=c=>Math.min(CAVE_MAX,Math.max(S.cave.best[c]+1,Math.floor((S.best-1-15)/3.3)+1));
+/* уровни открываются по порядку, с первого */
+const caveTop=c=>Math.min(CAVE_MAX,S.caves.best[c]+1);
 const caveLvl=c=>Math.min(caveTop(c),caveSel[c]||CAVE_MAX);
 const lootTxt=(r,n)=>r.n+' +'+num(n);
 function enterCave(c,l){
@@ -2852,7 +2852,7 @@ function spawnCave(){
 function caveEnd(won,msg){
   const {c,l}=CV;CV.over=true;act={};let r=null,first=false;
   if(won&&caveSpend(c)){
-    r=caveLoot(c,l);first=l>S.cave.best[c];if(first){S.cave.best[c]=l;r.v*=2;}
+    r=caveLoot(c,l);first=l>S.caves.best[c];if(first){S.caves.best[c]=l;r.v*=2;}
     S[r.k]+=r.v;caveSel[c]=0;save();
   }
   const m=$('modal'),b=$('modalBox'),can=cavePass(c)>0,next=Math.min(CAVE_MAX,l+1);
@@ -2867,18 +2867,18 @@ function caveEnd(won,msg){
 }
 function leaveCave(){if(!CV||CV.over)return;resetFight();setTab('caves');}
 function sweepCave(c,l,n){
-  if(!caveOpen()||l<1||l>S.cave.best[c])return 0;
+  if(!caveOpen()||l<1||l>S.caves.best[c])return 0;
   let k=0,r=caveLoot(c,l);while(k<n&&caveSpend(c)){S[r.k]+=r.v;k++;}
   if(k){save();hud();toast((k>1?'Зачистка ×'+k+'. ':'Зачистка. ')+lootTxt(r,r.v*k),CAVES[c].c);}return k;
 }
 function buyKey(c){
-  const q=CAVES[c];caveDay();if(!q.key||S.cave.buy[c]>=CAVE_BUY||S.gems<q.price)return false;
-  S.gems-=q.price;S.cave.buy[c]++;S[q.key]++;save();return true;
+  const q=CAVES[c];caveDay();if(!q.key||S.caves.buy[c]>=CAVE_BUY||S.gems<q.price)return false;
+  S.gems-=q.price;S.caves.buy[c]++;S[q.key]++;save();return true;
 }
 function paneCaves(){
   if(!caveOpen())return '<div class="card caveLock">'+ico('lock')+'<h3>Пещеры закрыты</h3><p>Они откроются навсегда, когда вы дойдёте до 15 этапа и один раз переродитесь.</p><div class="stats num" style="grid-template-columns:1fr"><div><span>Лучший этап</span><b>'+S.best+' / 15</b></div><div><span>Перерождения</span><b>'+S.stats.rebirths+' / 1</b></div></div></div>';
   return Object.keys(CAVES).map(c=>{
-    const q=CAVES[c],best=S.cave.best[c],l=caveLvl(c),top=caveTop(c),r=caveLoot(c,l),first=l>best,fr=caveFree(c),ps=cavePass(c),keys=q.key?S[q.key]:0;
+    const q=CAVES[c],best=S.caves.best[c],l=caveLvl(c),top=caveTop(c),r=caveLoot(c,l),first=l>best,fr=caveFree(c),ps=cavePass(c),keys=q.key?S[q.key]:0;
     const st=(d,t,dis)=>'<button class="btn" data-a="cvsel:'+c+':'+d+'" '+(dis?'disabled':'')+'>'+t+'</button>';
     return '<div class="card cave" style="--rc:'+q.c+'"><div class="caveArt r'+q.realm+'"><h3>'+q.n+'</h3><span>Пройдено '+best+' из '+CAVE_MAX+'</span></div>'
       +'<div class="caveSel">'+st(-10,'−10',l<=1)+st(-1,'−',l<=1)+'<b class="num">Уровень '+l+'</b>'+st(1,'+',l>=top)+st(10,'+10',l>=top)+'</div>'
@@ -2886,11 +2886,11 @@ function paneCaves(){
       +'<div class="s num">Страж как босс '+caveStage(l)+' этапа<br>Здоровье '+fmt(caveHP(l))+' · удар '+fmt(caveATK(l))+'</div></div>'
       +'<div class="cavePass"><span>Проходы сегодня: <b class="num">'+fr+' / '+CAVE_FREE+'</b></span>'+(q.key?'<button class="btn" data-a="keys">'+ico(q.key)+' <b class="num">'+keys+'</b></button>':'')+'</div>'
       +'<div class="caveBtns"><button class="btn pri" data-a="cvgo:'+c+'" '+(ps?'':'disabled')+'>Войти</button><button class="btn" data-a="cvsw:'+c+':1" '+(ps&&!first?'':'disabled')+'>Зачистить</button>'+(ps>1?'<button class="btn" data-a="cvsw:'+c+':'+ps+'" '+(first?'disabled':'')+'>Зачистить ×'+ps+'</button>':'')+'</div></div>';
-  }).join('')+'<div class="card"><p>Проход тратится только за победу или зачистку. Зачистить можно любой уровень не выше рекорда. Сразу открыты и те уровни, где страж не сильнее боссов, которых вы уже побеждали. Бесплатные проходы обновляются в полночь. Рекорды и камни остаются после перерождения.</p><p>Камни чередуются по уровням: рубин, изумруд, аметист. Вставляют и улучшают их в окне вещи на вкладке «Герой».</p></div>';
+  }).join('')+'<div class="card"><p>Проход тратится только за победу или зачистку. Зачистить можно любой уровень не выше рекорда. Новые уровни открываются по порядку. Бесплатные проходы обновляются в полночь. Рекорды и камни остаются после перерождения.</p><p>Камни чередуются по уровням: рубин, изумруд, аметист. Вставляют и улучшают их в окне вещи на вкладке «Герой».</p></div>';
 }
 function shopKeys(){
   caveDay();
-  return Object.keys(CAVES).filter(c=>CAVES[c].key).map(c=>{const q=CAVES[c],left=CAVE_BUY-S.cave.buy[c];
+  return Object.keys(CAVES).filter(c=>CAVES[c].key).map(c=>{const q=CAVES[c],left=CAVE_BUY-S.caves.buy[c];
     return '<div class="card"><div class="row"><div class="lead">'+'<div class="icb" style="--rc:'+q.c+'">'+ico(q.key)+'</div><div><div class="t">Ключ: '+q.n.toLowerCase()+' · '+S[q.key]+'</div><div class="s">Один проход сверх бесплатных. Сегодня можно купить: '+left+'</div></div></div><button class="btn pri num" data-a="key:'+c+'" '+(left>0&&S.gems>=q.price?'':'disabled')+'>'+(left>0?'Купить<small>'+ico('gem')+' '+q.price+'</small>':'Завтра')+'</button></div></div>';}).join('')
     +'<div class="card"><p>Ключи не сгорают и остаются после перерождения. В пещеру алмазов ходят только по бесплатным проходам.</p></div>';
 }
