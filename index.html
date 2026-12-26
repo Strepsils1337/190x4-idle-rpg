@@ -460,6 +460,7 @@ textarea{width:100%;min-height:80px;font:13px monospace;user-select:text;-webkit
 #questBtn{position:absolute;right:3.6%;top:154px;z-index:2;gap:6px}#questBtn .ico{font-size:17px;color:#e6b94f}#questBtn .dot{position:static;width:8px;height:8px}
 .relic .lead{gap:11px}.relic .icb{flex:none}.relic .icb .ico{font-size:40px}.relic .s b{color:#ffe3a6}.relic .s i{font-style:normal}.relB{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:9px}.relB .btn{padding-inline:4px;min-height:42px}
 .dustA{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;margin:8px 0;font-size:13px}.dustL{display:grid;width:100%}.dustL .chk{display:flex;gap:9px;padding:8px 2px;border-bottom:1px solid #ffffff12}.dustL .chk b{flex:1;text-align:left}.dustL em{font-style:normal;min-width:84px;text-align:right;color:#ffe3a6}.dustL .ico,.dustL img{width:18px;height:18px;vertical-align:-4px}.dustW{margin:0;color:#ffb36b}
+.xpSum{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:3px 10px;padding:8px 12px;text-align:center;border-top:1px solid #544b4160;background:#111720;font-size:13px;color:#c1bfbe}.xpSum span{display:flex;align-items:center;gap:6px}.xpSum .ico{font-size:18px}.xpSum b{font-size:15px;color:#fff1d7}.xpSum small{font-size:12px;color:#b6afb0}@media(max-width:760px){.xpSum small{flex-basis:100%}}#panel>.xpSum{max-width:none}
 .quest .row{gap:10px}.quest .lead{flex:1;min-width:0}.quest .lead>div:last-child{flex:1;min-width:0}.quest .btn{flex:none;min-width:92px}.quest .qOk{flex:none;min-width:92px;text-align:center;color:#8fd08a;font-size:13px}.qBar{height:6px;margin-top:6px;border-radius:3px;background:#05070b;box-shadow:inset 0 0 0 1px #ffffff14;overflow:hidden}.qBar i{display:block;height:100%;background:linear-gradient(90deg,#8a5a1e,#e9be74)}.quest.done .qBar i{background:linear-gradient(90deg,#3c7a3a,#8fd08a)}
 .qPay{display:flex;align-items:center;gap:4px;font-size:13px;color:#ffe3a6}.qPay .ico{font-size:17px}.qCard{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin:9px 0}.qCard span{display:grid;place-items:center;height:38px;border:1px solid #ffffff1c;border-radius:4px;background:#0a0d15;color:#8d8471;font-size:13px}.qCard .ico{font-size:22px}.qCard .pz{border-color:#c79642}.qCard .on{background:linear-gradient(#6b4a18,#33210d);border-color:#e9be74;color:#ffe9aa}
 #caveBtn{position:absolute;right:3.6%;top:74px;z-index:2;gap:6px}#caveBtn .ico{font-size:17px;color:#e6b94f}#caveBtn .dot{position:static;width:8px;height:8px}.pagehead>svg.ico{font-size:36px;color:#e6b94f}
@@ -1407,6 +1408,7 @@ function openChest(t,n,free,quiet){
 }
 const XP2_COST=100; /* эликсир мудрости стоит алмазы */
 const elixXp=()=>1+(S.buffs.xp>0?.5:0)+(S.buffs.xp2>0?1:0); /* оба эликсира опыта складываются: +150% */
+const xpAll=()=>elixXp()*(1+titleB('xp'))*st.xpM; /* общий множитель опыта: эликсиры, титул, альбом и реликвия перемножаются */
 const elixLong=b=>b==='xp'||b==='xp2',elixFull=b=>S.buffs[b]+(elixLong(b)?1800:600)>(elixLong(b)?5400:3600);
 function buyElixir(b){
   const x=elixLong(b),g=b==='xp2',c=g?XP2_COST:costElix()*(x?3:1);if((g?S.gems:S.gold)<c)return;
@@ -1485,7 +1487,7 @@ const skipTo=()=>!CV&&S.skip-S.maxStage>=SKIP_MIN?S.skip:0;
 function skipStages(){
   const to=skipTo();if(!to)return null;
   if(S.stage<S.maxStage){S.stage=S.maxStage;S.kill=0;} /* вернулся назад по карте: уже пройденное второй раз не платим */
-  const o={from:S.stage,to,kills:0,gold:0,books:0,items:0,lv:S.char.lv,full:0,eq:0,best:null},xm=elixXp()*(1+titleB('xp'))*st.xpM;
+  const o={from:S.stage,to,kills:0,gold:0,books:0,items:0,lv:S.char.lv,full:0,eq:0,best:null},xm=xpAll();
   for(let s=S.stage;s<to;s++){
     let xp=0;const gm=st.goldM*(S.buffs.gold>0?2:1); /* уровень растёт по пути, и золото вместе с ним */
     for(let i=s===o.from?Math.min(10,S.kill):0;i<=10;i++){
@@ -2667,9 +2669,14 @@ function metrics(){
   ];
   return '<div class="metrics num" title="Защита против врагов текущего этапа">'+fields.map(([n,v])=>'<div><span>'+n+'</span><b>'+v+'</b></div>').join('')+'</div>';
 }
+/* весь бонус к опыту одной строкой и из чего он сложился */
+function xpLine(){
+  const p=[['эликсиры',elixXp()-1],['титул',titleB('xp')],['альбом',albSum().xp],['реликвия',relM('xp')-1]].filter(x=>x[1]>0),n=(xpAll()-1)*100;
+  return '<div class="xpSum num"><span>'+ico('level')+' Бонус к опыту</span><b>+'+(n<1000?(Math.round(n*10)/10).toString().replace('.',','):fmt(n))+'%</b><small>'+(p.length?p.map(([k,v])=>k+' +'+pcA(v)).join(' · '):'Дают эликсиры, титул, кольца в альбоме и реликвия')+(p.length>1?' (перемножаются)':'')+'</small></div>';
+}
 function paneHero(){
   const m=S.set.buy;
-  return metrics()+`<div class="hdr upgrades"><h3>За золото</h3><div class="seg" role="group" aria-label="Количество улучшений">
+  return metrics()+xpLine()+`<div class="hdr upgrades"><h3>За золото</h3><div class="seg" role="group" aria-label="Количество улучшений">
     ${[[1,'×1'],[10,'×10'],[0,'Макс']].map(([value,label])=>'<button class="btn'+(m===value?' on':'')+'" aria-pressed="'+(m===value)+'" data-a="mode:'+value+'">'+label+'</button>').join('')}
     </div></div><div class="roster">${Object.keys(UP).map(upRow).join('')}</div>`;
 }
@@ -3890,7 +3897,7 @@ setTab(null);
 }
 cloudStart().then(()=>{if(tab==='souls')renderPanel(true);});
 requestAnimationFrame(t=>{last=t;lastDraw=t;requestAnimationFrame(frame);});
-window.__game={RELS,relUp,relCost,relM,dustRanks,junkR,junkOf,dustOf,receive,dustNow,QUESTS,qClaim,qAdd,qDay,TITLES,albPut,albSum,albLv,albCan,albAll,albPage,ALB_NEED,TYPES,goStage,showMap,skipTo,skipStages,skipFind,investGold,cloudSync,get cloud(){return cloud;},starSum,starDrop,upStar,canStar,STAR_COST,SETS,setRank,setVal,rebirthSk,SKR_COST,skV,CAVES,caveLoot,caveTop,caveStage,caveHP,caveATK,cavePass,enterCave,sweepCave,buyKey,upSock,sockCost,STONES,get CV(){return CV;},get S(){return S;},openArk,runArk,rollArk,startSpin,WHEEL,ARK_P,ARK_SELL,get spinning(){return !!spin;},step,calc:()=>st,recalc,buyUp,openSk,upSk,resetSk,skRefund,wearSk,bookCost,openCost,cast,SK,skDesc,get act(){return act;},get B(){return B;},TITLES,hasTitle,avOpen,avBuy,AV_REQ,myTitle,enhance,enhanceWings,costWing,openChest,buyElixir,buyMeta,costUp,costEnh,rebirth,soulGain,offline,fmt,G,eHP,eATK,get H(){return H;},get E(){return E;},receive,forge,FC:FORGE_COST,bagAdd,bagCount,dropRank,chestRank,itemName,itemStats,sellPrice,cd,gainXp,freePts,xpNeed};
+window.__game={xpAll,gainXp,RELS,relUp,relCost,relM,dustRanks,junkR,junkOf,dustOf,receive,dustNow,QUESTS,qClaim,qAdd,qDay,TITLES,albPut,albSum,albLv,albCan,albAll,albPage,ALB_NEED,TYPES,goStage,showMap,skipTo,skipStages,skipFind,investGold,cloudSync,get cloud(){return cloud;},starSum,starDrop,upStar,canStar,STAR_COST,SETS,setRank,setVal,rebirthSk,SKR_COST,skV,CAVES,caveLoot,caveTop,caveStage,caveHP,caveATK,cavePass,enterCave,sweepCave,buyKey,upSock,sockCost,STONES,get CV(){return CV;},get S(){return S;},openArk,runArk,rollArk,startSpin,WHEEL,ARK_P,ARK_SELL,get spinning(){return !!spin;},step,calc:()=>st,recalc,buyUp,openSk,upSk,resetSk,skRefund,wearSk,bookCost,openCost,cast,SK,skDesc,get act(){return act;},get B(){return B;},TITLES,hasTitle,avOpen,avBuy,AV_REQ,myTitle,enhance,enhanceWings,costWing,openChest,buyElixir,buyMeta,costUp,costEnh,rebirth,soulGain,offline,fmt,G,eHP,eATK,get H(){return H;},get E(){return E;},receive,forge,FC:FORGE_COST,bagAdd,bagCount,dropRank,chestRank,itemName,itemStats,sellPrice,cd,gainXp,freePts,xpNeed};
 </script>
 
 </body></html>
