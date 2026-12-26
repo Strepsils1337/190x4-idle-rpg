@@ -909,6 +909,7 @@ const SUF=['','K','M','B','T','Qa','Qi','Sx','Sp','Oc','No','Dc','Ud','Dd','Td',
 function fmt(n){
   if(!isFinite(n))return '∞';
   if(n<1000)return n<10&&n%1?n.toFixed(1):String(Math.floor(n));
+  if(n>=1e66)return n.toExponential(2).replace('e+','e'); /* буквы кончились: 1.69e116 */
   const i=Math.min(Math.floor(Math.log10(n)/3),SUF.length-1),v=n/Math.pow(1000,i);
   return (v>=100?String(Math.floor(v+1e-9)):v>=10?(Math.floor(v*10+1e-9)/10).toFixed(1):(Math.floor(v*100+1e-9)/100).toFixed(2))+SUF[i];
 }
@@ -1373,8 +1374,8 @@ function gainXp(x,silent){
   return n;
 }
 const freePts=()=>{const c=S.char;let u=0;for(const k in c.pts)u+=c.pts[k];return Math.max(0,c.lv-1-u);};
-/* души за этап: после 100 этапа каждый следующий даёт +3%, после 200 +5%, после 300 +10% */
-const soulGrow=s=>Math.pow(1.03,Math.max(0,Math.min(s,200)-100))*Math.pow(1.05,Math.max(0,Math.min(s,300)-200))*Math.pow(1.1,Math.max(0,s-300));
+/* души за этап: после 100 этапа каждый следующий даёт +3%, после 200 +5%, после 300 +10%, после 500 +12% */
+const soulGrow=s=>Math.pow(1.03,Math.max(0,Math.min(s,200)-100))*Math.pow(1.05,Math.max(0,Math.min(s,300)-200))*Math.pow(1.1,Math.max(0,Math.min(s,500)-300))*Math.pow(1.12,Math.max(0,s-500));
 /* после пропуска перерождение закрыто 15 минут настоящего времени: иначе души можно было бы собирать кнопками,
    вообще не играя. skipOwe - сколько секунд осталось */
 const SKIP_WAIT=900,skipOwe=()=>S.skipT?Math.max(0,Math.min(SKIP_WAIT,Math.ceil(SKIP_WAIT-(Date.now()-S.skipT)/1000))):0;
@@ -3414,7 +3415,7 @@ function cloudCard(){
 
 function paneSouls(){
   const g=soulGain(),owe=skipOwe(),conf=confirmKey==='rebirth'&&!owe;
-  let h='<div class="card"><h3>'+ico('souls')+' Перерождение</h3><p>Герой теряет золото, этап, улучшения, уровень и очки персонажа, а взамен получает души. Каждая душа даёт +5% к атаке, здоровью, защите и золоту навсегда. Чем выше этап, тем больше душ: каждый этап после 100 даёт на 3% больше, после 200 на 5%, после 300 на 10%. Снаряжение, сумка, заточка ячеек, навыки и их перерождения, книги знаний, печати, алмазы, ларцы, крылья, камни, ключи и рекорды пещер, звёзды вещей, альбом, действующие эликсиры, оффлайн-лимит и настройки остаются.</p>'
+  let h='<div class="card"><h3>'+ico('souls')+' Перерождение</h3><p>Герой теряет золото, этап, улучшения, уровень и очки персонажа, а взамен получает души. Каждая душа даёт +5% к атаке, здоровью, защите и золоту навсегда. Чем выше этап, тем больше душ: каждый этап после 100 даёт на 3% больше, после 200 на 5%, после 300 на 10%, после 500 на 12%. Снаряжение, сумка, заточка ячеек, навыки и их перерождения, книги знаний, печати, алмазы, ларцы, крылья, камни, ключи и рекорды пещер, звёзды вещей, альбом, действующие эликсиры, оффлайн-лимит и настройки остаются.</p>'
    +'<div class="stats num" style="grid-template-columns:1fr"><div><span>Души сейчас</span><b>'+fmt(S.souls)+' (+'+fmt(S.souls*5)+'%)</b></div>'
    +'<div><span>Рекордный этап за забег</span><b>'+S.maxStage+'</b></div>'
    +'<div><span>Души за перерождение</span><b>'+(g>0?'+'+fmt(g):'нужен этап 15')+'</b></div>'
