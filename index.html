@@ -949,12 +949,13 @@ const setVal=(v,r)=>r<1?0:Math.round(v*100*r/12)/100;
    Страница = ранг, на ней 8 видов вещей. Сданные вещи копятся в S.alb[вид][ранг], у каждой карточки 5 уровней.
    Пороги уровней - ALB_NEED в начале файла: они нужны уже при загрузке сохранения. */
 const ALB_ST={weapon:'atk',gloves:'atk',armor:'hp',amulet:'hp',helmet:'def',cloak:'def',boots:'gold',ring:'xp'},ALB_N={atk:'атаки',hp:'здоровья',def:'защиты',gold:'золота',xp:'опыта'};
-const albV=r=>.002+.001*r,ALB_PAGE=.005; /* за уровень карточки и за уровень целой страницы (атака, здоровье, защита) */
+const albV=(r,t)=>(.002+.001*r)*(t==='ring'?1.5:1), /* опыт дают только кольца, поэтому у них в полтора раза больше */
+  ALB_PAGE=.005; /* за уровень карточки и за уровень целой страницы (атака, здоровье, защита) */
 const albLv=(t,r)=>{const n=S.alb[t][r];let l=0;while(l<ALB_L&&n>=ALB_NEED[r][l])l++;return l;};
 const albPage=r=>Math.min(...TYPES.map(t=>albLv(t,r)));
 function albSum(){
   const o={atk:0,hp:0,def:0,gold:0,xp:0};
-  for(let r=0;r<RAR.length;r++){for(const t of TYPES)o[ALB_ST[t]]+=albLv(t,r)*albV(r);const p=albPage(r)*ALB_PAGE;o.atk+=p;o.hp+=p;o.def+=p;}
+  for(let r=0;r<RAR.length;r++){for(const t of TYPES)o[ALB_ST[t]]+=albLv(t,r)*albV(r,t);const p=albPage(r)*ALB_PAGE;o.atk+=p;o.hp+=p;o.def+=p;}
   return o;
 }
 /* сколько вещей из сумки можно сдать сейчас; вещи лучше надетых не берём */
@@ -2738,7 +2739,7 @@ function paneGear(){
     +(bagTab==='alb'?albCards():(bagTab!=='gear'?resCard():'')+(bagTab!=='res'?gearCards():''));
 }
 let albR=-1;
-const pcA=x=>(x*100).toFixed(1).replace('.',',').replace(',0','')+'%';
+const pcA=x=>(x*100).toFixed(2).replace(/\.?0+$/,'').replace('.',',')+'%';
 function albCards(){
   if(albR<0){albR=0;for(let i=0;i<RAR.length;i++)if(albAll(i)){albR=i;break;}}
   const r=albR,o=albSum(),all=albAll(),here=albAll(r),pg=albPage(r);let got=0;for(let i=0;i<RAR.length;i++)for(const t of TYPES)got+=albLv(t,i);
@@ -2748,8 +2749,8 @@ function albCards(){
   h+='<div class="card" style="--rc:'+RAR[r].c+'"><div class="albR">'+RAR.map((x,i)=>'<button class="btn'+(i===r?' on':'')+'" style="--rc:'+x.c+'" aria-pressed="'+(i===r)+'" data-a="albrank:'+i+'">'+(RAR_S[i]||x.n)+(albAll(i)?'<i></i>':'')+'</button>').join('')+'</div>'
     +'<div class="hdr"><h3 class="albT">'+RAR[r].n+'</h3><b class="num">'+(pg?'Страница ур. '+pg:'Страница не собрана')+'</b></div><div class="albG">'
     +TYPES.map(t=>{const l=albLv(t,r),n=S.alb[t][r],full=l>=ALB_L,c=albCan(t,r),better=r>eqRank(weakSlot(t))&&bagCountS(t,r)>0;
-      return '<button class="albC'+(l?'':' no')+(full?' full':'')+'" data-a="albput:'+t+':'+r+'" '+(c>0?'':'disabled')+' aria-label="'+itemName({slot:t,r})+', уровень '+l+' из '+ALB_L+'">'+ib(t,null,r)+'<span class="pips">'+Array.from({length:ALB_L},(_,i)=>'<i'+(i<l?' class="on"':'')+'></i>').join('')+'</span><b class="num">'+(full?'Собрано':num(n)+' / '+num(ALB_NEED[r][l]))+'</b><small>'+(l?'+'+pcA(l*albV(r))+' ':'')+ALB_N[ALB_ST[t]]+'</small>'+(c>0?'<em class="num">+'+num(c)+'</em>':better?'<em class="up">лучше надетой</em>':'')+'</button>';}).join('')
-    +'</div><p>Каждый уровень карточки: +'+pcA(albV(r))+'. Когда все 8 карточек достигнут одного уровня, страница даёт ещё +'+pcA(ALB_PAGE)+' к атаке, здоровью и защите за каждый такой уровень.</p>'
+      return '<button class="albC'+(l?'':' no')+(full?' full':'')+'" data-a="albput:'+t+':'+r+'" '+(c>0?'':'disabled')+' aria-label="'+itemName({slot:t,r})+', уровень '+l+' из '+ALB_L+'">'+ib(t,null,r)+'<span class="pips">'+Array.from({length:ALB_L},(_,i)=>'<i'+(i<l?' class="on"':'')+'></i>').join('')+'</span><b class="num">'+(full?'Собрано':num(n)+' / '+num(ALB_NEED[r][l]))+'</b><small>'+(l?'+'+pcA(l*albV(r,t))+' ':'')+ALB_N[ALB_ST[t]]+'</small>'+(c>0?'<em class="num">+'+num(c)+'</em>':better?'<em class="up">лучше надетой</em>':'')+'</button>';}).join('')
+    +'</div><p>Каждый уровень карточки: +'+pcA(albV(r))+', у колец +'+pcA(albV(r,'ring'))+'. Когда все 8 карточек достигнут одного уровня, страница даёт ещё +'+pcA(ALB_PAGE)+' к атаке, здоровью и защите за каждый такой уровень.</p>'
     +'<button class="btn" data-a="albput::'+r+'" '+(here?'':'disabled')+'>'+(here?'Сдать на эту страницу<small class="num">'+num(here)+' '+ru(here,['вещь','вещи','вещей'])+'</small>':'Для этой страницы вещей нет')+'</button></div>';
   return h;
 }
