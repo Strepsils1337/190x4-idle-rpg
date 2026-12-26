@@ -777,7 +777,7 @@ function newId(){
 const NICK0='Берсерк',NICK_MAX=16;
 const cleanNick=x=>String(x).replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2060-\u2069<>]/g,'').replace(/\s+/g,' ').trim().slice(0,NICK_MAX)||NICK0;
 const esc=x=>String(x).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-function fresh(){return{v:1,me:{nick:NICK0,id:newId(),icon:0,frame:0,title:'',seen:[],own:null,gifts:[]},t:Date.now(),gold:0,souls:0,stage:1,maxStage:1,best:1,kill:0,skip:0,
+function fresh(){return{v:1,me:{nick:NICK0,id:newId(),icon:0,frame:0,title:'',seen:[],own:null,gifts:[]},t:Date.now(),gold:0,souls:0,stage:1,maxStage:1,best:1,kill:0,skip:0,skipAt:0,
   up:{atk:0,hp:0,def:0,crit:0,dodge:0,spd:0,gold:0},sk:Object.fromEntries(SKEYS.map(k=>[k,SK_START.includes(k)?1:0])),eqSk:[...SK_START],skr:Object.fromEntries(SKEYS.map(k=>[k,0])),seal:0,shard:0,heart:0,star:Object.fromEntries(SLOTS.map(k=>[k,0])),books:0,gems:0,arks:0,wg:[],keyK:0,keyS:0,stW:0,stA:0,stJ:0,caves:{day:'',best:{g:0,k:0,s:0},used:{g:0,k:0,s:0},sl:0},sock:Object.fromEntries(SLOTS.map(k=>[k,0])),wheel:{day:'',pend:-1},
   enh:Object.fromEntries(SLOTS.map(k=>[k,0])),eq:Object.fromEntries(SLOTS.map(k=>[k,null])),
   inv:[],buffs:{gold:0,atk:0,xp:0,xp2:0},meta:{off:0,bag:0},char:{lv:1,xp:0,pts:{atk:0,hp:0,def:0,crit:0,dodge:0,spd:0}},
@@ -823,7 +823,7 @@ function migrate(s){
   }
   s.inv=out;
   for(const k of SKEYS)s.sk[k]=Math.max(SK_START.includes(k)?1:0,Math.min(SK_MAX,Math.floor(s.sk[k])));
-  s.skip=Math.max(0,Math.min(s.best,Math.floor(s.skip)));s.books=Math.max(0,Math.floor(s.books));s.gems=Math.max(0,Math.floor(s.gems));s.arks=Math.max(0,Math.floor(s.arks));
+  s.skip=Math.max(0,Math.min(s.best,Math.floor(s.skip)));s.skipAt=Math.max(0,Math.min(s.best,Math.floor(s.skipAt)));s.books=Math.max(0,Math.floor(s.books));s.gems=Math.max(0,Math.floor(s.gems));s.arks=Math.max(0,Math.floor(s.arks));
   s.wg=[...new Set([...s.wg,...(s.eq.wings?[s.eq.wings.r]:[])].filter(r=>Number.isInteger(r)&&r>=0&&r<RAR.length))].sort((a,b)=>a-b);
   for(const k of SKEYS)s.skr[k]=Math.max(0,Math.min(SKR_MAX,Math.floor(s.skr[k])));
   for(const k in s.star)s.star[k]=Math.max(0,Math.min(10,Math.floor(s.star[k])));
@@ -1343,6 +1343,9 @@ function gainXp(x,silent){
 const freePts=()=>{const c=S.char;let u=0;for(const k in c.pts)u+=c.pts[k];return Math.max(0,c.lv-1-u);};
 /* души за этап: после 100 этапа каждый следующий даёт +3%, после 200 +5%, после 300 +10% */
 const soulGrow=s=>Math.pow(1.03,Math.max(0,Math.min(s,200)-100))*Math.pow(1.05,Math.max(0,Math.min(s,300)-200))*Math.pow(1.1,Math.max(0,s-300));
+/* после пропуска перерождение открывается, когда герой сам пройдёт ещё SKIP_OWN этапов: иначе души можно было бы
+   собирать кнопками, вообще не играя */
+const SKIP_OWN=15,skipOwe=()=>S.skipAt?Math.max(0,S.skipAt+SKIP_OWN-S.maxStage):0;
 const soulGain=()=>S.maxStage>=15?Math.floor(Math.pow(S.maxStage,1.5)/15*soulGrow(S.maxStage)):0;
 function resetFight(){
   CV=null;
@@ -1352,7 +1355,7 @@ function resetFight(){
   acc.gold=acc.kills=acc.xp=acc.t=0;floats.length=0;
 }
 function rebirth(){
-  const g=soulGain();if(g<1)return;
+  const g=soulGain();if(g<1||skipOwe())return;
   const keep={souls:S.souls+g,meta:S.meta,set:S.set,stats:S.stats,best:S.best,enh:S.enh,char:S.char};
   const f=fresh();
   f.eq=S.eq;f.inv=S.inv;f.sk=S.sk;f.eqSk=S.eqSk;f.books=S.books;f.buffs=S.buffs;for(const k of ['skr','seal','shard','heart','star','keyK','keyS','stW','stA','stJ','caves','sock'])f[k]=S[k];f.gems=S.gems;f.arks=S.arks;f.wg=S.wg;f.wheel=S.wheel;f.me=S.me;
@@ -1370,8 +1373,25 @@ function skipEasy(s){
   const mob=eHP(s)/dps,boss=7*eHP(s)/(dps*st.boss);
   return boss<=SKIP_BOSS_T&&10*hits(mob)*hit(a)+hits(boss)*hit(a*1.6)<=st.hp*SKIP_DMG;
 }
-/* считается один раз, в момент перерождения, и хранится в S.skip; после пропуска обнуляется до следующего перерождения */
-function skipFind(){let n=S.stage;while(n<S.best&&skipEasy(n))n++;return n;}
+/* вложить золото в бой: каждый раз берём самое дешёвое улучшение */
+const INVEST=['atk','hp','def','crit','spd','dodge'];
+function investGold(){
+  let n=0;for(;n<20000;n++){
+    let k='',m=Infinity;for(const q of INVEST){if(S.up[q]>=(UP[q].max||Infinity))continue;const c=costUp(q,S.up[q]);if(c<m){m=c;k=q;}}
+    if(!k||S.gold<m)break;S.gold-=m;S.up[k]++;
+  }
+  recalc();return n;
+}
+/* Считается один раз, в момент перерождения, и хранится в S.skip; после пропуска обнуляется до следующего перерождения.
+   Проигрываем забег в уме: золото с пройденных этапов сразу идёт в улучшения, уровень растёт. Очки героя, навыки и эликсиры
+   не считаем, это запас. Потом возвращаем всё как было. */
+function skipFind(){
+  const back={gold:S.gold,up:{...S.up},char:{...S.char}},xm=1+titleB('xp');let n=S.stage;
+  while(n<S.best&&skipEasy(n)){
+    S.gold+=G(n)*1.5*18*st.goldM;gainXp(4*Math.pow(1.15,n-1)*18*xm,true);investGold();n++;
+  }
+  Object.assign(S,back);recalc();return n;
+}
 /* этап, на который можно перейти сразу (0 - пропускать нечего) */
 const skipTo=()=>!CV&&S.skip-S.maxStage>=SKIP_MIN?S.skip:0;
 /* проходим этапы разом: враги, боссы, золото, опыт, книги и вещи те же, что в обычном бою */
@@ -1389,7 +1409,7 @@ function skipStages(){
     }
     gainXp(xp,true);S.stats.bosses++;
   }
-  S.books+=o.books;S.stats.gold+=o.gold;S.stats.kills+=o.kills;S.stage=to;S.kill=0;S.skip=0;if(to>S.maxStage)S.maxStage=to;
+  S.books+=o.books;S.stats.gold+=o.gold;S.stats.kills+=o.kills;S.stage=to;S.kill=0;S.skip=0;S.skipAt=to;if(to>S.maxStage)S.maxStage=to;
   o.lv=S.char.lv-o.lv;resetFight();save();return o;
 }
 /* ============ карта этапов ============
@@ -1423,8 +1443,8 @@ function showSkip(o){
   const m=$('modal'),b=$('modalBox'),row=(n,v)=>'<div><span>'+n+'</span><b class="num">'+v+'</b></div>';b.className='box';
   b.innerHTML='<h2>Этап '+o.to+'</h2><p style="margin:0;color:var(--muted)">Герой прошёл '+(o.to-o.from)+' '+ru(o.to-o.from,['этап','этапа','этапов'])+' без остановки.</p><div class="stats" style="grid-template-columns:1fr">'
     +row('Побеждено врагов',num(o.kills))+row('Золото','+'+fmt(o.gold))+row('Книги знаний','+'+num(o.books))+(o.lv?row('Новых уровней','+'+o.lv):'')+row('Найдено вещей',num(o.items))+(o.full?row('Не поместилось в сумку',num(o.full)):'')+(o.eq?row('Надето лучше прежних',num(o.eq)):'')+'</div>'
-    +'<p style="margin:0">Пропуск даётся один раз за перерождение.</p><button class="btn pri" id="itClose">Продолжить</button>';
-  m.hidden=false;$('itClose').onclick=closeItem;m.onclick=e=>{if(e.target===m)closeItem();};
+    +'<p style="margin:0">Чтобы выстоять здесь, вложите золото в улучшения и раздайте очки героя.</p><button class="btn pri" id="skInv">Вложить золото в улучшения</button><button class="btn" id="itClose">Потрачу сам</button>';
+  m.hidden=false;$('skInv').onclick=()=>{const n=investGold();S.stage=S.maxStage;resetFight();save();closeItem();hud();toast('Куплено улучшений: '+num(n),'#e9be74');};$('itClose').onclick=closeItem;m.onclick=e=>{if(e.target===m)closeItem();};
 }
 
 /* ============ оффлайн ============ */
@@ -3345,13 +3365,13 @@ function cloudCard(){
 }
 
 function paneSouls(){
-  const g=soulGain(),conf=confirmKey==='rebirth';
+  const g=soulGain(),owe=skipOwe(),conf=confirmKey==='rebirth'&&!owe;
   let h='<div class="card"><h3>'+ico('souls')+' Перерождение</h3><p>Герой теряет золото, этап, улучшения, уровень и очки персонажа, а взамен получает души. Каждая душа даёт +5% к атаке, здоровью, защите и золоту навсегда. Чем выше этап, тем больше душ: каждый этап после 100 даёт на 3% больше, после 200 на 5%, после 300 на 10%. Снаряжение, сумка, заточка ячеек, навыки и их перерождения, книги знаний, печати, алмазы, ларцы, крылья, камни, ключи и рекорды пещер, звёзды вещей, действующие эликсиры, оффлайн-лимит и настройки остаются.</p>'
    +'<div class="stats num" style="grid-template-columns:1fr"><div><span>Души сейчас</span><b>'+fmt(S.souls)+' (+'+fmt(S.souls*5)+'%)</b></div>'
    +'<div><span>Рекордный этап за забег</span><b>'+S.maxStage+'</b></div>'
    +'<div><span>Души за перерождение</span><b>'+(g>0?'+'+fmt(g):'нужен этап 15')+'</b></div>'
    +(g>0?'<div><span>Бонус после</span><b>+'+fmt((S.souls+g)*5)+'%</b></div>':'')+'</div>'
-   +'<button class="btn '+(conf?'red':'pri')+'" data-a="rebirth" '+(g>0?'':'disabled')+'>'+(conf?'Нажмите ещё раз, чтобы переродиться':'Переродиться')+'</button></div>';
+   +'<button class="btn '+(conf?'red':'pri')+'" data-a="rebirth" '+(g>0&&!owe?'':'disabled')+'>'+(owe?'После пропуска пройдите ещё '+owe+' '+ru(owe,['этап','этапа','этапов']):conf?'Нажмите ещё раз, чтобы переродиться':'Переродиться')+'</button></div>';
   h+='<div class="card"><h3>Путь героя</h3><div class="stats num" style="grid-template-columns:1fr"><div><span>Побеждено врагов</span><b>'+fmt(S.stats.kills)+'</b></div>'
    +'<div><span>Побеждено боссов</span><b>'+fmt(S.stats.bosses)+'</b></div><div><span>Поражений</span><b>'+fmt(S.stats.deaths)+'</b></div>'
    +'<div><span>Золота добыто</span><b>'+fmt(S.stats.gold)+'</b></div><div><span>Перерождений</span><b>'+S.stats.rebirths+'</b></div>'
@@ -3650,7 +3670,7 @@ setTab(null);
 }
 cloudStart().then(()=>{if(tab==='souls')renderPanel(true);});
 requestAnimationFrame(t=>{last=t;lastDraw=t;requestAnimationFrame(frame);});
-window.__game={goStage,showMap,skipTo,skipStages,skipFind,cloudSync,get cloud(){return cloud;},starSum,starDrop,upStar,canStar,STAR_COST,SETS,setRank,setVal,rebirthSk,SKR_COST,skV,CAVES,caveLoot,caveTop,caveStage,caveHP,caveATK,cavePass,enterCave,sweepCave,buyKey,upSock,sockCost,STONES,get CV(){return CV;},get S(){return S;},openArk,runArk,rollArk,startSpin,WHEEL,ARK_P,ARK_SELL,get spinning(){return !!spin;},step,calc:()=>st,recalc,buyUp,openSk,upSk,resetSk,skRefund,wearSk,bookCost,openCost,cast,SK,skDesc,get act(){return act;},get B(){return B;},TITLES,hasTitle,avOpen,avBuy,AV_REQ,myTitle,enhance,enhanceWings,costWing,openChest,buyElixir,buyMeta,costUp,costEnh,rebirth,soulGain,offline,fmt,G,eHP,eATK,get H(){return H;},get E(){return E;},receive,forge,FC:FORGE_COST,bagAdd,bagCount,dropRank,chestRank,itemName,itemStats,sellPrice,cd,gainXp,freePts,xpNeed};
+window.__game={goStage,showMap,skipTo,skipStages,skipFind,investGold,cloudSync,get cloud(){return cloud;},starSum,starDrop,upStar,canStar,STAR_COST,SETS,setRank,setVal,rebirthSk,SKR_COST,skV,CAVES,caveLoot,caveTop,caveStage,caveHP,caveATK,cavePass,enterCave,sweepCave,buyKey,upSock,sockCost,STONES,get CV(){return CV;},get S(){return S;},openArk,runArk,rollArk,startSpin,WHEEL,ARK_P,ARK_SELL,get spinning(){return !!spin;},step,calc:()=>st,recalc,buyUp,openSk,upSk,resetSk,skRefund,wearSk,bookCost,openCost,cast,SK,skDesc,get act(){return act;},get B(){return B;},TITLES,hasTitle,avOpen,avBuy,AV_REQ,myTitle,enhance,enhanceWings,costWing,openChest,buyElixir,buyMeta,costUp,costEnh,rebirth,soulGain,offline,fmt,G,eHP,eATK,get H(){return H;},get E(){return E;},receive,forge,FC:FORGE_COST,bagAdd,bagCount,dropRank,chestRank,itemName,itemStats,sellPrice,cd,gainXp,freePts,xpNeed};
 </script>
 
 </body></html>
