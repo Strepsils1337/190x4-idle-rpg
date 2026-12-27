@@ -44,7 +44,7 @@ td button{padding:0;border:0;background:none;text-align:left;font-size:16px;colo
 <div class="b"><button class="pri" id="save">Создать</button><button type="button" id="cancel" hidden>Отмена</button></div></form>
 <div id="list" style="display:grid;gap:12px"></div></section>
 </main><script>
-const $=i=>document.getElementById(i),R={gems:'Алмазы',arks:'Ларцы',books:'Книги знаний',souls:'Души',gold:'Золото',seal:'Печати древних',shard:'Осколки рассвета',heart:'Сердца титана'};
+const $=i=>document.getElementById(i),R={gems:'Алмазы',arks:'Ларцы',books:'Книги знаний',souls:'Души',gold:'Золото',seal:'Печати древних',shard:'Осколки рассвета',heart:'Сердца титана',dust:'Пыль реликвий',keyK:'Ключи пещеры знаний',keyS:'Ключи пещеры драгоценностей'};
 const W=['Обычный','Необычный','Редкий','Эпический','Легендарный','Мифический','Мифический+','S','SS','SSS','SR','SSR','SSSR'];
 const ERR={bad_key:'Неверный пароль',too_many:'Слишком много попыток, подождите 10 минут',no_key:'Пароль ещё не задан: добавьте секрет ADMIN_KEY (не короче 12 знаков) в настройках воркера',no_db:'База не подключена',short_code:'Код слишком короткий: нужно не меньше трёх букв или цифр',no_reward:'Укажите хотя бы одну награду',bad_until:'Неверная дата',exists:'Такой код уже есть. Измените его в списке ниже',no_player:'Этого игрока в базе уже нет',gone:'Этого кода уже нет, обновите страницу'};
 for(const k in R)$('res').insertAdjacentHTML('beforeend','<label>'+R[k]+'<input id="r_'+k+'" type="number" min="1" inputmode="numeric"></label>');
@@ -95,7 +95,7 @@ async function player(id){
   const h=el('div');h.append(el('h2','',p.nick||'Без имени'),el('p','dim',p.pid));B.append(back,h);
   B.append(block('Прогресс',[['Лучший этап',num(p.stage)],['Сейчас на этапе',num(s.stage||0)],['Уровень',num(ch.lv||0)],['Перерождений',num(st.rebirths||0)],['Врагов побеждено',big(st.kills)],['Боссов побеждено',big(st.bosses)],['Поражений',big(st.deaths)],
     ['Последнее сохранение',ago(p.updated_at,o.now)],['Облако включено',date(p.created_at)],['Сохранений в облако',num(p.rev)]]));
-  B.append(block('Ресурсы',[['Алмазы',big(s.gems)],['Души',big(p.souls)],['Золото',big(s.gold)],['Книги знаний',big(s.books)],['Ларцы',big(s.arks)],['Печати древних',big(s.seal)],['Осколки рассвета',big(s.shard)],['Сердца титана',big(s.heart)],['Рубины',big(s.stW)],['Изумруды',big(s.stA)],['Аметисты',big(s.stJ)]]));
+  B.append(block('Ресурсы',[['Алмазы',big(s.gems)],['Души',big(p.souls)],['Золото',big(s.gold)],['Книги знаний',big(s.books)],['Ларцы',big(s.arks)],['Печати древних',big(s.seal)],['Осколки рассвета',big(s.shard)],['Сердца титана',big(s.heart)],['Пыль реликвий',big(s.dust)],['Ключи пещеры знаний',big(s.keyK)],['Ключи пещеры драгоценностей',big(s.keyS)],['Рубины',big(s.stW)],['Изумруды',big(s.stA)],['Аметисты',big(s.stJ)]]));
   B.append(block('Снаряжение',Object.keys(SL).filter(k=>eq[k]).map(k=>[SL[k],[rank(eq[k].r),plus(enh[k],'+'),plus(sock[k],'камень '),plus(star[k],'★')].filter(Boolean).join(', ')])));
   B.append(block('Крылья в коллекции',(Array.isArray(s.wg)?s.wg:[]).length?[['Собрано',s.wg.map(rank).join(', ')]]:[]));
   const on=Array.isArray(s.eqSk)?s.eqSk:[];B.append(block('Навыки',Object.keys(SK).filter(k=>sk[k]>0).sort((a,b)=>on.includes(b)-on.includes(a)||sk[b]-sk[a]).map(k=>[SK[k]+(on.includes(k)?' (надет)':''),'ур. '+num(sk[k])+(skr[k]>0?', ★'+Number(skr[k]):'')])));

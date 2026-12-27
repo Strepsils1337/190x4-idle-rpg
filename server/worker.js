@@ -2,7 +2,7 @@
    Игрок входит по секретному коду. В базе лежит только отпечаток (SHA-256) кода, сам код известен лишь игроку. */
 /* Промокоды лежат в базе, таблица promos; создаёт их владелец на странице /admin (файл admin.html).
    Вход туда по паролю из секрета ADMIN_KEY в настройках воркера. */
-const REWARD = ['gems', 'books', 'souls', 'gold', 'arks', 'seal', 'shard', 'heart', 'wings', 'text'];
+const REWARD = ['gems', 'books', 'souls', 'gold', 'arks', 'seal', 'shard', 'heart', 'dust', 'keyK', 'keyS', 'wings', 'text'];
 const WINGS = ['Обычный', 'Необычный', 'Редкий', 'Эпический', 'Легендарный', 'Мифический', 'Мифический+', 'S', 'SS', 'SSS', 'SR', 'SSR', 'SSSR'];
 const cleanPromo = x => String(x || '').toUpperCase().replace(/Ё/g, 'Е').replace(/[^0-9A-ZА-Я]/g, '').slice(0, 40);
 const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Kiev', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
