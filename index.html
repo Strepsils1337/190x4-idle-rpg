@@ -818,7 +818,7 @@ function newId(){
 const NICK0='Берсерк',NICK_MAX=16;
 const cleanNick=x=>String(x).replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2060-\u2069<>]/g,'').replace(/\s+/g,' ').trim().slice(0,NICK_MAX)||NICK0;
 const esc=x=>String(x).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-function fresh(){return{v:1,me:{nick:NICK0,id:newId(),icon:0,frame:0,title:'',seen:[],own:null,gifts:[]},t:Date.now(),gold:0,souls:0,stage:1,maxStage:1,best:1,kill:0,skip:0,skipT:0,
+function fresh(){return{v:1,me:{nick:NICK0,id:newId(),icon:0,frame:0,title:'',seen:[],own:null,gifts:[]},t:Date.now(),gold:0,souls:0,stage:1,maxStage:1,prev:0,best:1,kill:0,skip:0,skipT:0,
   up:{atk:0,hp:0,def:0,crit:0,dodge:0,spd:0,gold:0},sk:Object.fromEntries(SKEYS.map(k=>[k,SK_START.includes(k)?1:0])),eqSk:[...SK_START],skr:Object.fromEntries(SKEYS.map(k=>[k,0])),seal:0,shard:0,heart:0,star:Object.fromEntries(SLOTS.map(k=>[k,0])),alb:Object.fromEntries(TYPES.map(k=>[k,RAR.map(()=>0)])),books:0,gems:0,arks:0,wg:[],keyK:0,keyS:0,stW:0,stA:0,stJ:0,caves:{day:'',best:{g:0,k:0,s:0},used:{g:0,k:0,s:0},sl:0},sock:Object.fromEntries(SLOTS.map(k=>[k,0])),wheel:{day:'',pend:-1},tower:{best:0,day:0,v:0},sets:[[],[],[]],setI:0,dust:0,rel:Object.fromEntries(RELS.map(x=>[x.k,0])),q:{day:'',p:{k:0,b:0,c:0,r:0,s:0},got:[],n:0},
   enh:Object.fromEntries(SLOTS.map(k=>[k,0])),eq:Object.fromEntries(SLOTS.map(k=>[k,null])),
   inv:[],buffs:{gold:0,atk:0,xp:0,xp2:0},meta:{off:0,bag:0},char:{lv:1,xp:0,pts:{atk:0,hp:0,def:0,crit:0,dodge:0,spd:0}},
@@ -857,7 +857,7 @@ function okSet(a,sk){const ok=[...new Set(a)].filter(k=>SK[k]&&sk[k]>0).slice(0,
 function migrate(s){
   if(!s)return s;
   for(const sl of SLOTS){const e=s.eq[sl];s.eq[sl]=e&&typeof e==='object'?{slot:typeOf(sl),r:Math.max(0,Math.min(RAR.length-1,e.r|0))}:null;}
-  s.stage=Math.max(1,Math.floor(s.stage));s.maxStage=Math.max(s.stage,Math.floor(s.maxStage));s.best=Math.max(s.maxStage,s.best);s.char.lv=Math.max(1,Math.floor(s.char.lv));
+  s.stage=Math.max(1,Math.floor(s.stage));s.maxStage=Math.max(s.stage,Math.floor(s.maxStage));s.best=Math.max(s.maxStage,s.best);s.prev=Math.max(0,Math.floor(s.prev));s.char.lv=Math.max(1,Math.floor(s.char.lv));
   const out=[];
   for(const it of (s.inv||[])){
     if(!it||!(TYPES.includes(it.slot)||it.slot==='wings'))continue;
@@ -1471,7 +1471,7 @@ function rebirth(){
   const keep={souls:S.souls+g,meta:S.meta,set:S.set,stats:S.stats,best:S.best,enh:S.enh,char:S.char};
   const f=fresh();
   f.eq=S.eq;f.inv=S.inv;f.sk=S.sk;f.eqSk=S.eqSk;f.books=S.books;f.buffs=S.buffs;for(const k of ['skr','seal','shard','heart','star','keyK','keyS','stW','stA','stJ','caves','sock','alb','dust','rel','tower','sets','setI'])f[k]=S[k];f.gems=S.gems;f.arks=S.arks;f.wg=S.wg;f.wheel=S.wheel;f.q=S.q;f.me=S.me;
-  f.souls=keep.souls;f.enh=keep.enh;f.meta=keep.meta;f.set=keep.set;f.stats=keep.stats;f.best=keep.best;f.stats.rebirths++;
+  f.souls=keep.souls;f.enh=keep.enh;f.meta=keep.meta;f.set=keep.set;f.stats=keep.stats;f.best=keep.best;f.prev=S.maxStage;f.stats.rebirths++; /* prev - рекорд прошлого забега */
   S=f;qAdd('r');resetFight();S.skip=skipFind();
   save();toast('Вы переродились. Души: '+fmt(S.souls),'#7fa9bd');
 }
@@ -3499,6 +3499,7 @@ const NEWS=[
  ['n','tower','Бесконечные этажи','Новый зал, шесть новых стражей и *владыка на каждом 10-м этаже*. Вход во вкладке «Пещеры», с 100 этапа и первого перерождения.'],
  ['n','offline','Правила этажей','У каждого этажа своё испытание, у владык сразу два. Каждую неделю *правила меняются*. Стражи крепнут вместе с героем, поэтому одной силой наверх не пробиться. Как обойти правила, башня не расскажет.'],
  ['n','dust','Награды и дань','За каждый новый этаж алмазы и пыль, на высоте печати, сердца и ларцы. Каждую ночь *в 00:00* башня платит дань по вашему рекорду.'],
+ ['u','t_souls','Рекорд прошлого забега','Во вкладке «Души» видно, докуда вы дошли перед последним перерождением.'],
  ['n','t_skills','Три набора навыков','Соберите три четвёрки и меняйте их одним нажатием: перед этажом и во вкладке «Навыки».']]},
 {v:'13.2',d:'27.12.2026',n:'Глашатай у ворот',ico:'horn',l:'Раньше новости разносил ветер, и половину он терял по дороге. Теперь у ворот стоит глашатай с рупором и помнит всё, что случилось с этим миром с первого дня.',i:[
  ['n','horn','Окно «Что нового?»','Кнопка с рупором рядом с портретом героя. Внутри *все обновления игры* по порядку, у каждого своя история.'],
@@ -3926,7 +3927,7 @@ function rebCards(){
   const g=soulGain(),owe=skipOwe(),conf=confirmKey==='rebirth'&&!owe;
   let h='<div class="card"><h3>'+ico('souls')+' Перерождение</h3><p>Герой теряет золото, этап, улучшения, уровень и очки персонажа, а взамен получает души. Каждая душа даёт +5% к атаке, здоровью, защите и золоту навсегда. Чем выше этап, тем больше душ: каждый этап после 100 даёт на 3% больше, после 200 на 5%, после 300 на 10%, после 400 на 11%, после 500 на 12%. Снаряжение, сумка, заточка ячеек, навыки и их перерождения, книги знаний, печати, алмазы, ларцы, крылья, камни, ключи и рекорды пещер, звёзды вещей, альбом, реликвии и пыль, действующие эликсиры, оффлайн-лимит и настройки остаются.</p>'
    +'<div class="stats num" style="grid-template-columns:1fr"><div><span>Души сейчас</span><b>'+fmt(S.souls)+' (+'+fmt(S.souls*5)+'%)</b></div>'
-   +'<div><span>Рекордный этап за забег</span><b>'+S.maxStage+'</b></div>'
+   +'<div><span>Рекордный этап за забег</span><b>'+S.maxStage+'</b></div><div><span>Рекорд прошлого забега</span><b>'+(S.prev||(S.stats.rebirths?'появится после перерождения':'—'))+'</b></div>'
    +'<div><span>Души за перерождение</span><b>'+(g>0?'+'+fmt(g):'нужен этап 15')+'</b></div>'
    +(g>0?'<div><span>Бонус после</span><b>+'+fmt((S.souls+g)*5)+'%</b></div>':'')+'</div>'
    +'<button class="btn '+(conf?'red':'pri')+'" data-a="rebirth" '+(g>0&&!owe?'':'disabled')+'>'+(owe?'Откроется через '+fmtC(owe):conf?'Нажмите ещё раз, чтобы переродиться':'Переродиться')+'</button></div>';
