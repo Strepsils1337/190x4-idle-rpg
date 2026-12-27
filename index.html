@@ -819,7 +819,7 @@ const NICK0='Берсерк',NICK_MAX=16;
 const cleanNick=x=>String(x).replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2060-\u2069<>]/g,'').replace(/\s+/g,' ').trim().slice(0,NICK_MAX)||NICK0;
 const esc=x=>String(x).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 function fresh(){return{v:1,me:{nick:NICK0,id:newId(),icon:0,frame:0,title:'',seen:[],own:null,gifts:[]},t:Date.now(),gold:0,souls:0,stage:1,maxStage:1,best:1,kill:0,skip:0,skipT:0,
-  up:{atk:0,hp:0,def:0,crit:0,dodge:0,spd:0,gold:0},sk:Object.fromEntries(SKEYS.map(k=>[k,SK_START.includes(k)?1:0])),eqSk:[...SK_START],skr:Object.fromEntries(SKEYS.map(k=>[k,0])),seal:0,shard:0,heart:0,star:Object.fromEntries(SLOTS.map(k=>[k,0])),alb:Object.fromEntries(TYPES.map(k=>[k,RAR.map(()=>0)])),books:0,gems:0,arks:0,wg:[],keyK:0,keyS:0,stW:0,stA:0,stJ:0,caves:{day:'',best:{g:0,k:0,s:0},used:{g:0,k:0,s:0},sl:0},sock:Object.fromEntries(SLOTS.map(k=>[k,0])),wheel:{day:'',pend:-1},tower:{best:0,day:0},sets:[[],[],[]],setI:0,dust:0,rel:Object.fromEntries(RELS.map(x=>[x.k,0])),q:{day:'',p:{k:0,b:0,c:0,r:0,s:0},got:[],n:0},
+  up:{atk:0,hp:0,def:0,crit:0,dodge:0,spd:0,gold:0},sk:Object.fromEntries(SKEYS.map(k=>[k,SK_START.includes(k)?1:0])),eqSk:[...SK_START],skr:Object.fromEntries(SKEYS.map(k=>[k,0])),seal:0,shard:0,heart:0,star:Object.fromEntries(SLOTS.map(k=>[k,0])),alb:Object.fromEntries(TYPES.map(k=>[k,RAR.map(()=>0)])),books:0,gems:0,arks:0,wg:[],keyK:0,keyS:0,stW:0,stA:0,stJ:0,caves:{day:'',best:{g:0,k:0,s:0},used:{g:0,k:0,s:0},sl:0},sock:Object.fromEntries(SLOTS.map(k=>[k,0])),wheel:{day:'',pend:-1},tower:{best:0,day:0,v:0},sets:[[],[],[]],setI:0,dust:0,rel:Object.fromEntries(RELS.map(x=>[x.k,0])),q:{day:'',p:{k:0,b:0,c:0,r:0,s:0},got:[],n:0},
   enh:Object.fromEntries(SLOTS.map(k=>[k,0])),eq:Object.fromEntries(SLOTS.map(k=>[k,null])),
   inv:[],buffs:{gold:0,atk:0,xp:0,xp2:0},meta:{off:0,bag:0},char:{lv:1,xp:0,pts:{atk:0,hp:0,def:0,crit:0,dodge:0,spd:0}},
   set:{bagBy:'rar',bagDir:-1,autoEquip:true,autoBoss:true,caveAuto:{g:false,k:false,s:false,t:false},dust:RAR.map(()=>false),news:'',buy:1,speed:1,autoSk:Object.fromEntries(SKEYS.map(k=>[k,true]))},rate:{gold:0,kills:0,xp:0},
@@ -879,6 +879,7 @@ function migrate(s){
   {const q=s.q;q.day=String(q.day);for(const k in q.p)q.p[k]=Math.max(0,Math.floor(q.p[k]));q.got=[...new Set(q.got.filter(x=>typeof x==='string'))];q.n=Math.max(0,Math.floor(q.n));}
   s.enh.wings=Math.max(0,Math.min(W_ENH_MAX,Math.floor(s.enh.wings)));s.wheel.day=String(s.wheel.day);s.wheel.pend=Math.max(-1,Math.floor(s.wheel.pend));
   s.eqSk=okSet(s.eqSk,s.sk);
+  if(s.tower.v!==2)s.tower={best:0,day:0,v:2}; /* первая, слишком лёгкая башня была только на пробу */
   s.tower.best=Math.max(0,Math.floor(s.tower.best));s.tower.day=Math.max(0,Math.floor(s.tower.day));
   s.sets=[0,1,2].map(i=>{const x=Array.isArray(s.sets[i])?s.sets[i].filter(k=>typeof k==='string'):[];return okSet(x.length?x:s.eqSk,s.sk);});s.setI=[0,1,2].includes(s.setI)?s.setI:0;s.sets[s.setI]=[...s.eqSk];
   { /* персонаж и счётчик найденных вещей по рангам */
@@ -1235,7 +1236,7 @@ function heroHit(mult,skill){
   if(E.boss)dmg*=st.boss*(d?.boss||1);
   if(d?.low&&E.hp<E.maxHp*.35)dmg*=d.low;
   if(rule('stone'))dmg*=RP.stone;
-  leech(dmg);if(rule('thorn'))thornBack(dmg);E.hp-=dmg;E.flash=0.12;
+  leech(dmg);if(rule('thorn'))thornBack();E.hp-=dmg;E.flash=0.12;
   if(B.ls>0&&rule('blood'))badHeal(st.hp*B.ls);else if(B.ls>0)H.hp=Math.min(st.hp,H.hp+st.hp*B.ls);
   const strike=registerStrike(crit,d?.v,d?.c);
   addFloat(fmt(dmg),W*.68+rnd(-9,9),impactY()-22,skill?'#ffd27a':crit?'#ff8a5c':'#e4e8ea',crit||!!skill);
@@ -1325,7 +1326,7 @@ function step(dt){
     d.t-=dt;d.n-=dt;
     if(d.n<=1e-9){
       d.n+=.5;const x=d.dps*.5*(E.vulnT>0?1+E.vuln:1)*(E.boss?st.boss:1);
-      leech(x);if(rule('thorn'))thornBack(x);E.hp-=x;addFloat(fmt(x),W*.76+rnd(-6,6),impactY()-6,d.c);
+      leech(x);E.hp-=x;addFloat(fmt(x),W*.76+rnd(-6,6),impactY()-6,d.c);
       if(E.hp<=0){killEnemy();return;}
       if(H.hp<=0){defeat('Герой пал');return;}
     }
@@ -1343,7 +1344,7 @@ function step(dt){
   if(E.atkT<=0){
     E.atkT+=1.5/(rule('fast')?RP.fast:1);
     if(Math.random()<st.dodge){E.lunge=.25;addFloat('Уклонение',W*.24+rnd(-6,6),GY-88*unit(),'#9fe8ff');return;}
-    const red=st.def/(st.def+2*E.atk);
+    const red=E.tw!=null?0:st.def/(st.def+2*E.atk); /* удар стража башни уже задан долей здоровья */
     let dmg=E.atk*(1-red)*B.pass*(E.weakT>0?1-E.weak:1);
     if(shieldHp>0){const a=Math.min(shieldHp,dmg);shieldHp-=a;dmg-=a;}
     H.hp-=dmg;E.lunge=0.25;H.hurt=0.2;registerCounter();addFloat(dmg>0?'-'+fmt(dmg):'Блок',W*.21+rnd(-6,6),GY-85*unit(),'#e0606a');
@@ -3293,14 +3294,16 @@ function shopKeys(){
    Подсказок, чем отвечать на правило, игроку намеренно не даём. */
 const RULES={
   blood:{n:'Проклятая кровь',s:'Любое лечение ранит вас вместо того, чтобы исцелять.',ico:'heart',c:'#ff4658',foe:'Кровавый реликварий'},
-  fast:{n:'Бешенство',s:'Страж бьёт вчетверо чаще.',ico:'atk',c:'#ffa03c',foe:'Шестирукий доспех'},
-  stone:{n:'Каменная шкура',s:'Удары наносят в 10 раз меньше урона. Яд, огонь и кровотечение действуют полностью.',ico:'def',c:'#5fd8f5',foe:'Говорящий идол'},
-  night:{n:'Короткая ночь',s:'На бой даётся 12 секунд вместо 60.',ico:'offline',c:'#ffcf5a',foe:'Часовой паук'},
-  thorn:{n:'Шипы',s:'Каждый ваш удар ранит и вас. Чем сильнее удар, тем больнее.',ico:'crit',c:'#6fe08a',foe:'Железная вдова'},
+  fast:{n:'Бешенство',s:'Страж бьёт впятеро чаще.',ico:'atk',c:'#ffa03c',foe:'Шестирукий доспех'},
+  stone:{n:'Каменная шкура',s:'Удары наносят в 50 раз меньше урона. Яд, огонь и кровотечение действуют полностью.',ico:'def',c:'#5fd8f5',foe:'Говорящий идол'},
+  night:{n:'Короткая ночь',s:'На бой даётся 15 секунд вместо 60.',ico:'offline',c:'#ffcf5a',foe:'Часовой паук'},
+  thorn:{n:'Шипы',s:'Каждый ваш удар отнимает у вас 4% здоровья.',ico:'crit',c:'#6fe08a',foe:'Железная вдова'},
   slow:{n:'Вязкое время',s:'Навыки перезаряжаются втрое дольше.',ico:'spd',c:'#4fe0cc',foe:'Набат'}
 };
-/* сила правил: частота ударов, доля урона ударов, секунды на бой, шипы (запасов здоровья за весь бой), перезарядка */
-const RP={hp:40,atk:.3,fast:4,stone:.1,night:12,thorn:14,cap:.2,slow:3};
+/* сила правил: частота ударов стража, доля урона от ударов, секунды на бой, шипы (доля здоровья за удар), перезарядка */
+/* step - рост сложности за этаж, own - какая доля силы героя идёт ему на пользу, base - сдвиг, time и hit - бой при сложности 1:
+   секунды обычными ударами и доля здоровья героя за удар стража */
+const RP={step:.16,own:.25,base:26,time:900,hit:.06,start:.5,fast:5,stone:.02,night:15,thorn:.04,slow:3};
 const RK=Object.keys(RULES),HOSTS=['Владыка пустоты','Багровый владыка','Владыка глубин'];
 const TOWER_ST=100,TOWER_TIME=60;
 const towerOpen=()=>S.best>=TOWER_ST&&S.stats.rebirths>=1;
@@ -3315,18 +3318,22 @@ function floorRules(f,w){
   return r;
 }
 const rule=k=>!!CV&&!!CV.rules&&CV.rules.includes(k);
-const isHost=f=>f%10===0,floorStage=f=>40+f;
-const floorHP=f=>eHP(floorStage(f))*RP.hp*(isHost(f)?1.4:1),floorATK=f=>eATK(floorStage(f))*RP.atk;
+const isHost=f=>f%10===0;
+/* Страж крепнет вместе с героем: из прироста силы на пользу идёт только четверть, поэтому этажи решают навыки, а не цифры.
+   Сложность 1 значит, что обычными ударами бой длился бы 15 минут, с навыками около минуты. */
+const heroDps=()=>st.atk*st.aspd*(1+st.crit*(st.critDmg-1))*st.boss;
+const floorPow=f=>Math.exp(RP.step*(f+RP.base)-RP.own*Math.log(heroDps()));
+const floorHP=f=>heroDps()*RP.time*floorPow(f)*(isHost(f)?1.4:1),floorHit=f=>RP.hit*Math.sqrt(floorPow(f));
 const floorName=f=>isHost(f)?HOSTS[(f/10-1)%3]:RULES[floorRules(f)[0]].foe;
 /* награда за этаж, один раз */
 function floorLoot(f){
-  const o=[{k:'gems',n:'Алмазы',v:isHost(f)?15:3,ico:'gem'},{k:'dust',n:'Пыль реликвий',v:5+Math.round(f/2),ico:'dust'}];
-  if(f%50===0)o.push(f%100===0?{k:'heart',n:'Сердце титана',v:3,ico:'heart'}:{k:'seal',n:'Печать древних',v:1,ico:'seal'});
-  if(f%100===0)o.push({k:'arks',n:ARK_N,v:1,ico:'ark'});
+  const o=[{k:'gems',n:'Алмазы',v:isHost(f)?25:10,ico:'gem'},{k:'dust',n:'Пыль реликвий',v:10+4*f,ico:'dust'}];
+  if(isHost(f))o.push(f%20===0?{k:'heart',n:'Сердце титана',v:3,ico:'heart'}:{k:'seal',n:'Печать древних',v:1,ico:'seal'});
+  if(f%50===0)o.push({k:'arks',n:ARK_N,v:1,ico:'ark'});
   return o;
 }
 /* дань приходит в полночь по местному времени; пропущенные дни копятся, но не больше недели */
-const TAX_MAX=7,towerTax=()=>3*S.tower.best;
+const TAX_MAX=7,towerTax=()=>10*S.tower.best;
 function taxTick(){
   const T=S.tower,d=dayNum();if(!T.best||T.day===d)return 0;
   if(!T.day||T.day-d>TAX_MAX){T.day=d;return 0;}
@@ -3334,11 +3341,8 @@ function taxTick(){
   const n=Math.min(TAX_MAX,d-T.day),v=n*towerTax();T.day=d;S.dust+=v;save();
   toast('Дань башни'+(n>1?' за '+n+' '+ru(n,['день','дня','дней']):'')+': +'+fmt(v)+' пыли','#d9a7ff');return v;
 }
-/* быстрый подъём: стражи, которых герой одолел бы обычными ударами при любом правиле. Считаем с большим запасом */
-function towerEasy(f){
-  const dps=st.atk*st.aspd*(1+st.crit*(st.critDmg-1))*st.boss*RP.stone,a=floorATK(f),t=floorHP(f)/dps;
-  return t<=8&&a*(1-st.def/(st.def+2*a))*RP.fast*t/1.5<=st.hp*.25;
-}
+/* быстрый подъём: стражи, которых герой одолел бы обычными ударами при любом правиле */
+const towerEasy=f=>floorPow(f)<=.004;
 function towerRush(){
   if(!towerOpen()||CV)return 0;
   const from=S.tower.best+1,got={};let f=from;
@@ -3355,16 +3359,16 @@ function enterTower(auto){
 function spawnTower(){
   const f=CV.l;bossCalled=false;
   E.boss=true;E.type=1;E.var=0;E.name=isHost(f)?HOSTS[(f/10-1)%3]:RULES[CV.rules[0]].foe;E.tw=isHost(f)?26:20+RK.indexOf(CV.rules[0]);E.hue=isHost(f)?(f/10-1)%3:0;
-  E.maxHp=E.hp=floorHP(f);E.atk=floorATK(f);
+  E.maxHp=E.hp=floorHP(f);E.atk=floorHit(f)*st.hp;
   E.stun=E.vulnT=E.weakT=0;E.vuln=E.weak=0;E.dots=[];queue=[];
+  for(const k of SKEYS)cd[k]=SK[k].cd*RP.start*(rule('slow')?RP.slow:1); /* навыки не готовы сразу, иначе бой кончался бы одним ударом */
   E.arrival=fightClock;E.counter=-Infinity;E.injury=null;E.realm=6;E.enter=.23;E.lunge=0;E.atkT=1.0;E.state='fight';E.flash=0;E.timeLeft=rule('night')?RP.night:TOWER_TIME;
   fx.push({k:'banner',t:0,d:1.8,txt:CV.rules.map(k=>RULES[k].n).join(' · ')});
 }
-/* шипы: за весь бой возвращается 14 запасов здоровья героя, но за один удар не больше 20% */
-function thornBack(dmg){
-  const x=st.hp*Math.min(RP.cap,RP.thorn*Math.min(dmg,Math.max(0,E.hp))/E.maxHp);if(!(x>0))return;
-  let v=x;if(shieldHp>0){const a=Math.min(shieldHp,v);shieldHp-=a;v-=a;}
-  H.hp-=v;if(v>st.hp*.01)addFloat('-'+fmt(v),W*.24+rnd(-6,6),GY-70*unit(),'#7fe08a');
+/* шипы: каждый удар героя стоит ему доли здоровья, яд и огонь бесплатны */
+function thornBack(){
+  let v=st.hp*RP.thorn;if(shieldHp>0){const a=Math.min(shieldHp,v);shieldHp-=a;v-=a;}
+  H.hp-=v;if(v>0)addFloat('-'+fmt(v),W*.24+rnd(-6,6),GY-70*unit(),'#7fe08a');
 }
 function towerEnd(won,msg){
   const f=CV.l;CV.over=true;act={};queue=[];if(!won)E.state='wait';let got=null;
@@ -3412,7 +3416,7 @@ function paneTower(){
   if(!towerOpen())return '<div class="card caveLock">'+ico('lock')+'<h3>Башня закрыта</h3><p>Она откроется навсегда, когда вы дойдёте до '+TOWER_ST+' этапа и один раз переродитесь.</p><div class="stats num" style="grid-template-columns:1fr"><div><span>Лучший этап</span><b>'+S.best+' / '+TOWER_ST+'</b></div><div><span>Перерождения</span><b>'+S.stats.rebirths+' / 1</b></div></div></div>';
   const T=S.tower,f=T.best+1,rs=floorRules(f),wd=(dayNum()+3)%7;
   return '<div class="card tower"><div class="tArt"><img alt="" src="'+foePic(f)+'"><div><span>Этаж</span><h3 class="num">'+f+'</h3><b>'+floorName(f)+'</b></div></div>'
-    +ruleChips(rs)+'<div class="s num">Здоровье '+fmt(floorHP(f))+' · удар '+fmt(floorATK(f))+'</div>'
+    +ruleChips(rs)+'<div class="s num">Здоровье '+fmt(floorHP(f))+' · удар '+Math.max(1,Math.round(floorHit(f)*100))+'% вашего здоровья. Стражи крепнут вместе с героем, поэтому навыки здесь важнее силы.</div>'
     +'<div class="tLoot num">'+floorLoot(f).map(g=>'<span title="'+g.n+'">'+ico(g.ico)+num(g.v)+'</span>').join('')+'</div>'
     +'<h4>Набор навыков</h4>'+setBar()
     +'<label class="chk"><input type="checkbox" data-a="caveAuto:t" '+(S.set.caveAuto.t?'checked':'')+'> Подниматься без остановки</label>'
@@ -3493,7 +3497,7 @@ function minePic(id){
 const NEWS=[
 {v:'14',a:0,d:'27.12.2026',n:'Башня испытаний',ico:'tower',l:'Она стояла здесь всегда, просто раньше никто не поднимал головы. Внутри горят жаровни, звенят цепи, а по лестнице без конца кто-то спускается. Спросите у него, что наверху. Он не ответит: говорить ему давно нечем.',i:[
  ['n','tower','Бесконечные этажи','Новый зал, шесть новых стражей и *владыка на каждом 10-м этаже*. Вход во вкладке «Пещеры», с 100 этапа и первого перерождения.'],
- ['n','offline','Правила этажей','У каждого этажа своё испытание, у владык сразу два. Каждую неделю *правила меняются*. Как их обойти, башня не расскажет.'],
+ ['n','offline','Правила этажей','У каждого этажа своё испытание, у владык сразу два. Каждую неделю *правила меняются*. Стражи крепнут вместе с героем, поэтому одной силой наверх не пробиться. Как обойти правила, башня не расскажет.'],
  ['n','dust','Награды и дань','За каждый новый этаж алмазы и пыль, на высоте печати, сердца и ларцы. Каждую ночь *в 00:00* башня платит дань по вашему рекорду.'],
  ['n','t_skills','Три набора навыков','Соберите три четвёрки и меняйте их одним нажатием: перед этажом и во вкладке «Навыки».']]},
 {v:'13.2',d:'27.12.2026',n:'Глашатай у ворот',ico:'horn',l:'Раньше новости разносил ветер, и половину он терял по дороге. Теперь у ворот стоит глашатай с рупором и помнит всё, что случилось с этим миром с первого дня.',i:[
@@ -4237,7 +4241,7 @@ setTab(null);
 }
 cloudStart().then(()=>{if(tab==='souls')renderPanel(true);});
 requestAnimationFrame(t=>{last=t;lastDraw=t;requestAnimationFrame(frame);});
-window.__game={RP,towerRush,towerEasy,RULES,floorRules,floorHP,floorATK,floorLoot,enterTower,taxTick,dayNum,weekNum,useSet,okSet,NEWS,newsIco,VER,xpAll,gainXp,RELS,relUp,relCost,relM,dustRanks,junkR,junkOf,dustOf,receive,dustNow,QUESTS,qClaim,qAdd,qDay,TITLES,albPut,albSum,albLv,albCan,albAll,albPage,ALB_NEED,TYPES,goStage,showMap,skipTo,skipStages,skipFind,investGold,cloudSync,get cloud(){return cloud;},starSum,starDrop,upStar,canStar,STAR_COST,SETS,setRank,setVal,rebirthSk,SKR_COST,skV,CAVES,caveLoot,caveTop,caveStage,caveHP,caveATK,cavePass,enterCave,sweepCave,buyKey,upSock,sockCost,STONES,get CV(){return CV;},get S(){return S;},openArk,runArk,rollArk,startSpin,WHEEL,ARK_P,ARK_SELL,get spinning(){return !!spin;},step,calc:()=>st,recalc,buyUp,openSk,upSk,resetSk,skRefund,wearSk,bookCost,openCost,cast,SK,skDesc,get act(){return act;},get B(){return B;},TITLES,hasTitle,avOpen,avBuy,AV_REQ,myTitle,enhance,enhanceWings,costWing,openChest,buyElixir,buyMeta,costUp,costEnh,rebirth,soulGain,offline,fmt,G,eHP,eATK,get H(){return H;},get E(){return E;},receive,forge,FC:FORGE_COST,bagAdd,bagCount,dropRank,chestRank,itemName,itemStats,sellPrice,cd,gainXp,freePts,xpNeed};
+window.__game={RP,towerRush,towerEasy,RULES,floorRules,floorHP,floorHit,floorPow,floorLoot,enterTower,taxTick,dayNum,weekNum,useSet,okSet,NEWS,newsIco,VER,xpAll,gainXp,RELS,relUp,relCost,relM,dustRanks,junkR,junkOf,dustOf,receive,dustNow,QUESTS,qClaim,qAdd,qDay,TITLES,albPut,albSum,albLv,albCan,albAll,albPage,ALB_NEED,TYPES,goStage,showMap,skipTo,skipStages,skipFind,investGold,cloudSync,get cloud(){return cloud;},starSum,starDrop,upStar,canStar,STAR_COST,SETS,setRank,setVal,rebirthSk,SKR_COST,skV,CAVES,caveLoot,caveTop,caveStage,caveHP,caveATK,cavePass,enterCave,sweepCave,buyKey,upSock,sockCost,STONES,get CV(){return CV;},get S(){return S;},openArk,runArk,rollArk,startSpin,WHEEL,ARK_P,ARK_SELL,get spinning(){return !!spin;},step,calc:()=>st,recalc,buyUp,openSk,upSk,resetSk,skRefund,wearSk,bookCost,openCost,cast,SK,skDesc,get act(){return act;},get B(){return B;},TITLES,hasTitle,avOpen,avBuy,AV_REQ,myTitle,enhance,enhanceWings,costWing,openChest,buyElixir,buyMeta,costUp,costEnh,rebirth,soulGain,offline,fmt,G,eHP,eATK,get H(){return H;},get E(){return E;},receive,forge,FC:FORGE_COST,bagAdd,bagCount,dropRank,chestRank,itemName,itemStats,sellPrice,cd,gainXp,freePts,xpNeed};
 </script>
 
 </body></html>
