@@ -22,12 +22,12 @@ button.pri{background:#7a4a1c;border-color:var(--gold)}button.red{border-color:v
 th,td{padding:10px 12px;text-align:right;white-space:nowrap}th{font-size:13px;font-weight:600;color:var(--dim)}td{border-top:1px solid var(--line)}th:first-child,td:first-child{text-align:left}td:first-child{white-space:normal;min-width:130px}
 td button{padding:0;border:0;background:none;text-align:left;font-size:16px;color:#f0d9ae;overflow-wrap:anywhere;text-decoration:underline;text-underline-offset:3px;text-decoration-color:#6b5a40}.id{display:block;font-size:12px;color:var(--dim)}tbody tr{cursor:pointer}tbody tr:hover{background:#1a2130}
 .kv{display:grid;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:0 22px}.kv div{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid #232a38;min-width:0}.kv span{color:var(--dim)}.kv b{text-align:right;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
-@media(max-width:560px){.opt{display:none}th,td{padding:10px 8px}}
+@media(max-width:560px){#hall td:last-child button{display:block;width:100%;margin:4px 0!important;text-align:center}.opt{display:none}th,td{padding:10px 8px}}
 </style></head><body><main>
 <h1>Админ панель</h1>
 <form class="card" id="login"><label>Пароль владельца<input id="key" type="password" autocomplete="current-password" required></label><button class="pri">Войти</button></form>
 <p class="msg" id="msg" role="status"></p>
-<div class="tabs" id="tabs" role="tablist" hidden><button type="button" role="tab" data-t="promo">Промокоды</button><button type="button" role="tab" data-t="players">Игроки</button></div>
+<div class="tabs" id="tabs" role="tablist" hidden><button type="button" role="tab" data-t="promo">Промокоды</button><button type="button" role="tab" data-t="players">Игроки</button><button type="button" role="tab" data-t="hall">Зал славы</button></div>
 <section class="sec" id="s_players" hidden>
 <div id="pl"><div class="sec"><p class="dim" id="sum"></p>
 <form class="find" id="find"><label>Ник или ID<input id="q" type="search" maxlength="40" autocomplete="off"></label><button class="pri">Найти</button></form>
@@ -35,6 +35,7 @@ td button{padding:0;border:0;background:none;text-align:left;font-size:16px;colo
 <div class="tw"><table><thead><tr><th>Игрок</th><th>Этап</th><th class="opt">Уровень</th><th>Алмазы</th><th class="opt">Души</th><th>Заходил</th></tr></thead><tbody id="rows"></tbody></table></div>
 <div class="b" id="pages"></div></div></div>
 <div id="one" class="sec" hidden></div></section>
+<section class="sec" id="s_hall" hidden><p class="dim">Подозрительные герои не видны в игре, пока вы не решите. Играть это им не мешает. Кнопка «Вернуть» убирает подозрение и начинает следить за ростом заново.</p><div id="hall" class="sec"></div></section>
 <section class="sec" id="s_promo" hidden>
 <form class="card" id="form"><h2 id="ft">Новый промокод</h2>
 <label>Код (буквы и цифры, не меньше трёх; регистр не важен)<input id="code" maxlength="40" autocomplete="off" required></label>
@@ -54,7 +55,7 @@ const say=(t,bad)=>{$('msg').textContent=t;$('msg').className='msg'+(bad?' bad':
 async function call(d,b){
   while(busy)await busy;let free;busy=new Promise(f=>free=f); /* запросы идут по очереди, ни один не теряется */
   try{const q=await fetch('/api/admin',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({...b,do:d,key})}),o=await q.json();
-    if(!q.ok){if(o.error==='bad_key'){mem.set('');$('login').hidden=false;for(const x of ['tabs','s_promo','s_players'])$(x).hidden=true;for(const x of ['list','rows','one'])$(x).textContent='';}say(ERR[o.error]||'Сервер не ответил, попробуйте позже',true);return null;}
+    if(!q.ok){if(o.error==='bad_key'){mem.set('');$('login').hidden=false;for(const x of ['tabs','s_promo','s_players','s_hall'])$(x).hidden=true;for(const x of ['list','rows','one','hall'])$(x).textContent='';}say(ERR[o.error]||'Сервер не ответил, попробуйте позже',true);return null;}
     if(o.promos&&!o.player)show(o);$('login').hidden=true;mem.set(key);return o;}catch(e){say('Нет связи с сервером',true);return null;}finally{busy=null;free();}
 }
 const SL={weapon:'Оружие',helmet:'Шлем',armor:'Броня',amulet:'Амулет',cloak:'Плащ',gloves:'Перчатки',boots:'Сапоги',ring:'Кольцо 1',ring2:'Кольцо 2',wings:'Крылья'};
@@ -66,9 +67,26 @@ const date=t=>new Date(t).toLocaleString('ru-RU',{day:'numeric',month:'short',ye
 const ago=(t,now)=>{const m=Math.floor((now-t)/6e4);return m<4?'сейчас':m<60?m+' мин назад':m<1440?Math.floor(m/60)+' ч назад':m<43200?Math.floor(m/1440)+' дн назад':new Date(t).toLocaleDateString('ru-RU');};
 let tab='',page=0;
 async function go(t){
-  const first=!tab;tab=t;const o=t==='players'?await players():await call('list');if(!o){if(first)tab='';return false;}
-  $('tabs').hidden=false;for(const b of $('tabs').children)b.setAttribute('aria-selected',b.dataset.t===tab);$('s_promo').hidden=tab!=='promo';$('s_players').hidden=tab!=='players';
+  const first=!tab;tab=t;const o=t==='players'?await players():t==='hall'?await hall():await call('list');if(!o){if(first)tab='';return false;}
+  $('tabs').hidden=false;for(const b of $('tabs').children)b.setAttribute('aria-selected',b.dataset.t===tab);$('s_promo').hidden=tab!=='promo';$('s_players').hidden=tab!=='players';$('s_hall').hidden=tab!=='hall';
   try{history.replaceState(null,'','#'+tab);}catch(e){}return true;
+}
+async function hall(o){
+  o=o||await call('board');if(!o)return null;const H=$('hall'),B=o.board;H.textContent='';
+  const list=(title,rows,on,none)=>{
+    H.append(el('h2','',title));if(!rows.length){H.append(el('p','dim',none));return;}
+    const w=el('div','tw'),t=el('table'),tb=el('tbody'),hr=el('tr'),th=el('thead');for(const [x,c] of [['Герой',''],['Этап',''],['Этаж',''],['Обновлён','opt'],['','']])hr.append(el('th',c,x));th.append(hr);t.append(th,tb);w.append(t);
+    for(const p of rows){
+      const r=el('tr'),n=el('td'),b=el('button','',p.nick||'Без имени'),a=el('td'),k=el('button',on?'':'red',on?'Вернуть':'Скрыть');b.type=k.type='button';
+      n.append(b,el('span','id',p.pid));if(p.flag){const f=el('span','id','Причина: '+p.flag);f.style.color='#ff9a9e';n.append(f);}
+      k.style.cssText='padding:7px 11px;font-size:14px;border:1px solid var(--line);background:#232a38;text-decoration:none';a.append(k);if(p.flag&&on){const h=el('button','','Скрыть');h.type='button';h.style.cssText=k.style.cssText+';margin-left:6px';h.onclick=e=>{e.stopPropagation();set(p,false);};a.append(h);}
+      k.onclick=e=>{e.stopPropagation();set(p,on);};r.onclick=()=>{go('players').then(()=>player(p.pid));};
+      r.append(n,el('td','',num(p.stage)),el('td','',num(p.floor)),el('td','opt',ago(p.at,o.now)),a);tb.append(r);
+    }H.append(w);
+  };
+  const set=async(p,on)=>{const q=await call('boardset',{id:p.pid,on});if(q){await hall(q);say((p.nick||'Герой')+(on?' снова в Зале славы':' скрыт из Зала славы'));}};
+  list('Подозрительные',B.flagged,true,'Никого. Хороший знак.');list('Скрытые вами',B.hidden,true,'Никого.');list('В таблице: '+num(B.total),B.top,false,'Пока пусто.');
+  return o;
 }
 async function players(){
   const o=await call('players',{q:$('q').value,sort:$('sort').value,page});if(!o)return null;
@@ -100,7 +118,7 @@ async function player(id){
   B.append(block('Крылья в коллекции',(Array.isArray(s.wg)?s.wg:[]).length?[['Собрано',s.wg.map(rank).join(', ')]]:[]));
   const on=Array.isArray(s.eqSk)?s.eqSk:[];B.append(block('Навыки',Object.keys(SK).filter(k=>sk[k]>0).sort((a,b)=>on.includes(b)-on.includes(a)||sk[b]-sk[a]).map(k=>[SK[k]+(on.includes(k)?' (надет)':''),'ур. '+num(sk[k])+(skr[k]>0?', ★'+Number(skr[k]):'')])));
   B.append(block('Пещеры, пройдено уровней',[['Алмазов',num(cv.g||0)],['Знаний',num(cv.k||0)],['Драгоценностей',num(cv.s||0)]]));
-  B.append(block('Улучшения за золото',[['atk','Атака'],['hp','Здоровье'],['def','Защита'],['crit','Крит'],['dodge','Уклонение'],['spd','Скорость'],['gold','Золото']].map(([k,n])=>[n,num(up[k]||0)])));
+  B.append(block('Улучшения за золото',[['atk','Атака'],['hp','Здоровье'],['def','Защита'],['crit','Меткость'],['cdmg','Сила крита'],['dodge','Уклонение'],['spd','Скорость'],['gold','Золото']].map(([k,n])=>[n,num(up[k]||0)])));
   B.append(block('Промокоды',o.promos.map(u=>[u.code||u.promo,date(u.at)])));
   $('pl').hidden=true;B.hidden=false;scrollTo(0,0);
 }
@@ -126,10 +144,10 @@ function fill(p){
   for(const k in R)$('r_'+k).value=p&&p.reward[k]||'';$('r_wings').value=p&&p.reward.wings||'';$('text').value=p&&p.reward.text||'';$('max').value=p&&p.max||'';$('until').value=p&&p.until||'';$('stage').value=p&&p.stage||'';
   if(p)$('form').scrollIntoView({behavior:'smooth'});
 }
-$('login').onsubmit=async e=>{e.preventDefault();key=$('key').value;if(await go(location.hash==='#players'?'players':'promo'))say('');};
+$('login').onsubmit=async e=>{e.preventDefault();key=$('key').value;if(await go(['players','hall'].includes(location.hash.slice(1))?location.hash.slice(1):'promo'))say('');};
 $('form').onsubmit=async e=>{e.preventDefault();if($('save').disabled)return;$('save').disabled=true;const reward={wings:$('r_wings').value,text:$('text').value};for(const k in R)reward[k]=$('r_'+k).value;const name=$('code').value.trim(),was=edit;
   if(await call('put',{code:name,edit:!!edit,reward,max:$('max').value,until:$('until').value,stage:$('stage').value})){fill(null);say(was?'Изменения сохранены':'Промокод '+name+' создан и уже работает');}$('save').disabled=false;};
-$('cancel').onclick=()=>fill(null);key=mem.get();if(key)go(location.hash==='#players'?'players':'promo');
+$('cancel').onclick=()=>fill(null);key=mem.get();if(key)go(['players','hall'].includes(location.hash.slice(1))?location.hash.slice(1):'promo');
 for(const b of $('tabs').children)b.onclick=()=>{say('');go(b.dataset.t);};
 $('find').onsubmit=e=>{e.preventDefault();page=0;players();};$('sort').onchange=()=>{page=0;players();};$('q').addEventListener('search',()=>{if(!$('q').value){page=0;players();}});
 </script></body></html>

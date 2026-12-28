@@ -18,7 +18,20 @@ const SCHEMA = [`CREATE TABLE IF NOT EXISTS players(
   `CREATE TABLE IF NOT EXISTS promos(id TEXT PRIMARY KEY, code TEXT NOT NULL, reward TEXT NOT NULL, max INTEGER NOT NULL DEFAULT 0,
   until TEXT NOT NULL DEFAULT '', stage INTEGER NOT NULL DEFAULT 0, active INTEGER NOT NULL DEFAULT 1, created_at INTEGER NOT NULL)`,
   // первый код появился раньше таблицы: переносим его один раз, при её создании
-  `INSERT INTO promos(id,code,reward,created_at) VALUES('VITALIK','Vitalik','{"gems":10000,"arks":10}',1798232700000) ON CONFLICT DO NOTHING`];
+  `INSERT INTO promos(id,code,reward,created_at) VALUES('VITALIK','Vitalik','{"gems":10000,"arks":10}',1798232700000) ON CONFLICT DO NOTHING`,
+  /* Зал славы: по строке на героя из облака. bud - запас роста рекорда (см. boardPut), flag - чем герой подозрителен,
+     hide: 1 - скрыл владелец, 2 - герой удалён из облака; ok: 1 - владелец проверил и вернул */
+  `CREATE TABLE IF NOT EXISTS board(pid TEXT PRIMARY KEY, nick TEXT NOT NULL, look TEXT NOT NULL DEFAULT '{}', stage INTEGER NOT NULL, stage_at INTEGER NOT NULL,
+  floor INTEGER NOT NULL DEFAULT 0, floor_at INTEGER NOT NULL DEFAULT 0, bud REAL NOT NULL, bud_at INTEGER NOT NULL,
+  flag TEXT NOT NULL DEFAULT '', hide INTEGER NOT NULL DEFAULT 0, ok INTEGER NOT NULL DEFAULT 0)`,
+  `CREATE INDEX IF NOT EXISTS board_stage ON board(stage DESC, stage_at)`,
+  `CREATE INDEX IF NOT EXISTS board_floor ON board(floor DESC, floor_at)`,
+  // герои, которые были в облаке до Зала славы
+  `INSERT INTO board(pid,nick,look,stage,stage_at,floor,floor_at,bud,bud_at) SELECT pid, nick,
+  json_object('i',json_extract(data,'$.me.icon'),'f',json_extract(data,'$.me.frame'),'t',json_extract(data,'$.me.title'),'l',json_extract(data,'$.char.lv'),'r',json_extract(data,'$.stats.rebirths'),'w',ifnull(json_extract(data,'$.eq.wings.r'),-1)),
+  stage, updated_at, CASE WHEN json_extract(data,'$.tower.v')=2 THEN CAST(ifnull(json_extract(data,'$.tower.best'),0) AS INTEGER) ELSE 0 END, updated_at, 200, updated_at
+  FROM players WHERE true ON CONFLICT DO NOTHING`];
+async function schema(db) { for (const q of SCHEMA) await db.prepare(q.replace(/\s+/g, ' ')).run(); }
 
 const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
 const fail = (status, error, extra) => json({ error, ...extra }, status);
@@ -59,12 +72,80 @@ const wrongs = key => (wrong.get(key) || []).filter(t => Date.now() - t < 600e3)
 const addWrong = key => { if (wrong.size > 5000) wrong.clear(); wrong.set(key, [...wrongs(key), Date.now()]); };
 const ipOf = req => req.headers.get('cf-connecting-ip') || '-';
 
+/* ===== Зал славы =====
+   Игра считает всё в браузере, поэтому полностью закрыться от обмана нельзя. Отсекаем грубое: рекорд растёт быстрее возможного
+   или не сходится с остальным сохранением. Подозрительный герой пропадает из таблицы до решения владельца, сохранение не трогаем. */
+const GROW = 80, GROW_MAX = 200; // честные игроки поднимают рекорд на 10-60 этапов в час; запас копится, пока игрока нет
+const FLOOR = b => Math.floor(0.3 * b + 60); // выше этого этажа с таким рекордом этапа не подняться
+const SEEN = "flag='' AND hide=0";
+const BOARD_N = 100;
+const int = (x, max) => Number.isFinite(x) ? Math.min(max, Math.max(0, Math.floor(x))) : 0;
+const lookOf = s => ({ i: int(s.me.icon, 23), f: int(s.me.frame, 11), t: /^[a-z]{1,8}[0-9_]{0,12}$/.test(s.me.title) ? s.me.title : '', l: int(s.char?.lv, 1e6), r: int(s.stats?.rebirths, 1e6), w: s.eq?.wings ? int(s.eq.wings.r, 12) : -1 });
+const floorOf = s => s.tower?.v === 2 ? int(s.tower.best, 1e6) : 0;
+/* сходится ли рекорд с остальным сохранением; пределы взяты с большим запасом от настоящих сохранений */
+function odd(s, best, floor, now) {
+  if (Number.isFinite(s.t) && s.t > now + 26 * 3600e3) return 'часы на устройстве спешат на ' + Math.round((s.t - now) / DAY) + ' дн';
+  const st = s.stats || {}, reb = int(st.rebirths, 1e9), kills = int(st.kills, 1e15), souls = Number.isFinite(s.souls) ? s.souls : 1e308; // бесконечность в JSON превращается в null
+  if (best > 250 + 40 * reb) return 'этап ' + best + ' при перерождениях: ' + reb;
+  if (best > 60 && (kills < best * 10 || int(st.bosses, 1e15) < best)) return 'этап ' + best + ', а убито врагов ' + kills;
+  if (best > 450 + 20 * Math.max(0, Math.log10(Math.max(1, souls)) - 5.5)) return 'этап ' + best + ' при слишком малом числе душ';
+  if (floor > FLOOR(best)) return 'этаж ' + floor + ' при рекорде этапа ' + best;
+  return '';
+}
+const hours = ms => ms < 3600e3 ? Math.max(1, Math.round(ms / 60e3)) + ' мин' : Math.round(ms / 3600e3) + ' ч';
+async function boardWrite(db, p, now) {
+  const s = p.s, look = JSON.stringify(lookOf(s)), floor = floorOf(s);
+  const o = await db.prepare('SELECT * FROM board WHERE pid=?').bind(p.pid).first();
+  let flag = o ? o.flag : '', bud = GROW_MAX;
+  if (o) {
+    bud = Math.min(GROW_MAX, o.bud + (now - o.bud_at) / 3600e3 * GROW) - Math.max(0, p.stage - o.stage);
+    if (bud < 0 && !flag) flag = 'этап ' + o.stage + ' → ' + p.stage + ' за ' + hours(now - o.bud_at);
+    bud = Math.max(0, bud);
+  }
+  if (!flag && !(o && o.ok)) flag = odd(s, p.stage, floor, now);
+  const hide = o && o.hide === 2 ? 0 : o ? o.hide : 0; // удалённый герой снова включил облако
+  if (o && o.nick === p.nick && o.look === look && o.stage === p.stage && o.floor === floor && o.flag === flag && o.hide === hide) return;
+  await db.prepare(`INSERT INTO board(pid,nick,look,stage,stage_at,floor,floor_at,bud,bud_at,flag,hide) VALUES(?1,?2,?3,?4,?5,?6,?5,?7,?5,?8,?9)
+    ON CONFLICT(pid) DO UPDATE SET nick=?2,look=?3,stage_at=CASE WHEN stage=?4 THEN stage_at ELSE ?5 END,stage=?4,floor_at=CASE WHEN floor=?6 THEN floor_at ELSE ?5 END,floor=?6,bud=?7,bud_at=?5,flag=?8,hide=?9`)
+    .bind(p.pid, p.nick, look, p.stage, now, floor, bud, flag, hide).run();
+  tops.clear();
+}
+/* сбой Зала славы не должен мешать сохранению */
+async function boardPut(db, p, now) {
+  try { await boardWrite(db, p, now); }
+  catch (e) { if (!/no such table/i.test(String(e))) return console.error(e); try { await schema(db); await boardWrite(db, p, now); } catch (e2) { console.error(e2); } }
+}
+const tops = new Map(); // список живёт 20 секунд, чтобы не читать базу на каждое открытие
+async function topOf(db, tab) {
+  const c = tops.get(tab); if (c && Date.now() - c.at < 20e3) return c;
+  const [a, n] = await db.batch([
+    db.prepare(`SELECT pid,nick,look,stage,floor FROM board WHERE ${SEEN} AND ${tab}>0 ORDER BY ${tab} DESC, ${tab}_at, pid LIMIT ${BOARD_N}`),
+    db.prepare(`SELECT COUNT(*) AS n FROM board WHERE ${SEEN} AND ${tab}>0`)]);
+  const t = { at: Date.now(), rows: a.results, total: n.results[0].n }; tops.set(tab, t); return t;
+}
+/* лучшее из мест героя, если оно в первой тройке: игра рисует за него рамку */
+async function podium(db, pid) {
+  try { let k = 0; for (const tab of ['stage', 'floor']) { const i = (await topOf(db, tab)).rows.slice(0, 3).findIndex(x => x.pid === pid) + 1; if (i && (!k || i < k)) k = i; } return k; } catch { return 0; }
+}
+
 /* ===== страница владельца ===== */
 const whole = (x, max) => { const n = Math.floor(Number(x)); return Number.isFinite(n) && n > 0 ? Math.min(n, max) : 0; };
 const PAGE = 50;
 const SORT = { seen: 'updated_at', created: 'created_at', stage: 'stage', souls: 'souls', gems: 'gems', level: 'level' };
 const COLS = `pid,nick,stage,souls,created_at,updated_at,json_extract(data,'$.char.lv') AS level,json_extract(data,'$.gems') AS gems`;
 const admin = {
+  /* Зал славы глазами владельца: сначала подозрительные, потом скрытые, потом сама таблица */
+  async board(db) {
+    const q = (w, o) => db.prepare(`SELECT pid,nick,look,stage,floor,flag,hide,bud_at AS at FROM board WHERE ${w} ORDER BY ${o} LIMIT 100`);
+    const [f, h, t, n] = await db.batch([q("flag<>'' AND hide=0", 'bud_at DESC'), q('hide=1', 'bud_at DESC'), q(SEEN, 'stage DESC, stage_at'), db.prepare(`SELECT COUNT(*) AS n FROM board WHERE ${SEEN}`)]);
+    return json({ now: Date.now(), board: { flagged: f.results, hidden: h.results, top: t.results, total: n.results[0].n } });
+  },
+  /* вернуть: проверен, рост считаем заново с нынешнего рекорда */
+  async boardset(db, b) {
+    const id = String(b.id || '');
+    await (b.on ? db.prepare(`UPDATE board SET flag='',hide=0,ok=1,bud=${GROW_MAX},bud_at=? WHERE pid=? AND hide<>2`).bind(Date.now(), id) : db.prepare('UPDATE board SET hide=1 WHERE pid=? AND hide<>2').bind(id)).run();
+    tops.clear(); return admin.board(db);
+  },
   /* игроки с включённым облаком. Отпечаток секретного кода наружу не отдаём */
   async players(db, b) {
     const q = String(b.q || '').trim().slice(0, 40), sort = Object.hasOwn(SORT, b.sort) ? SORT[b.sort] : 'updated_at', page = whole(b.page, 1e6), now = Date.now();
@@ -148,7 +229,7 @@ const api = {
       const pid = i ? makeId() : p.pid, code = makeCode(), save = i ? JSON.stringify({ ...p.s, me: { ...p.s.me, id: pid } }) : body.save;
       const r = await db.prepare('INSERT INTO players(code_hash,pid,nick,stage,souls,data,rev,dev,created_at,updated_at) VALUES(?,?,?,?,?,?,1,?,?,?) ON CONFLICT DO NOTHING')
         .bind(await hash(cleanCode(code)), pid, p.nick, p.stage, p.souls, save, devOf(body), now, now).run();
-      if (r.meta.changes) return json({ code, pid, rev: 1, at: now });
+      if (r.meta.changes) { await boardPut(db, { ...p, pid }, now); return json({ code, pid, rev: 1, at: now, podium: await podium(db, pid) }); }
     }
     return fail(500, 'try_again');
   },
@@ -169,14 +250,35 @@ const api = {
       data=?3, nick=?4, stage=?5, souls=?6, rev=rev+1, dev=?10, updated_at=?2
       WHERE code_hash=?7 AND pid=?9 AND (rev=?8 OR (dev<>'' AND dev=?10)) RETURNING rev`)
       .bind(now - DAY, now, body.save, p.nick, p.stage, p.souls, h, rev, p.pid, devOf(body)).first();
-    if (r) return json({ rev: r.rev, at: now });
+    if (r) { await boardPut(db, p, now); return json({ rev: r.rev, at: now, podium: await podium(db, p.pid) }); }
     const c = await db.prepare('SELECT rev,dev,updated_at,nick,stage,souls,pid FROM players WHERE code_hash=?').bind(h).first();
     if (!c) return fail(404, 'no_code');
     return c.pid !== p.pid ? fail(409, 'other_hero', info(c, body)) : fail(409, 'newer', info(c, body));
   },
   async delete(req, db, body, h) {
-    const r = await db.prepare('DELETE FROM players WHERE code_hash=?').bind(h).run();
-    return r.meta.changes ? json({ ok: true }) : fail(404, 'no_code');
+    const r = await db.prepare('DELETE FROM players WHERE code_hash=? RETURNING pid').bind(h).first();
+    if (!r) return fail(404, 'no_code');
+    // из Зала славы герой уходит, но строка без имени остаётся: иначе проверку роста можно было бы обнулить
+    try { await db.prepare("UPDATE board SET nick='',look='{}',hide=CASE WHEN hide=1 THEN 1 ELSE 2 END WHERE pid=?").bind(r.pid).run(); tops.clear(); } catch (e) { console.error(e); }
+    return json({ ok: true });
+  },
+  /* Зал славы. ID игроков наружу не отдаём, своё место узнают по своему ID */
+  async board(req, db, body) {
+    const tab = body.tab === 'floor' ? 'floor' : 'stage', pid = String(body.pid || ''), t = await topOf(db, tab);
+    const row = (p, k) => { let l = {}; try { l = JSON.parse(p.look); } catch {} return { k, n: p.nick, s: p.stage, f: p.floor, ...{ i: l.i | 0, fr: l.f | 0, t: l.t || '', l: l.l | 0, r: l.r | 0, w: l.w ?? -1 }, me: p.pid === pid || undefined }; };
+    const rows = t.rows.map((p, i) => row(p, i + 1)); let me = rows.find(x => x.me) || null, state = me ? 'in' : 'none';
+    if (!me && pid) {
+      const p = await db.prepare('SELECT * FROM board WHERE pid=?').bind(pid).first();
+      if (p && p.hide !== 2) {
+        if (p.flag || p.hide) state = 'check';
+        else if (!p[tab]) state = 'zero';
+        else {
+          const c = await db.prepare(`SELECT COUNT(*) AS n FROM board WHERE ${SEEN} AND (${tab}>?1 OR (${tab}=?1 AND (${tab}_at<?2 OR (${tab}_at=?2 AND pid<?3))))`).bind(p[tab], p[tab + '_at'], pid).first();
+          me = row(p, c.n + 1); state = 'in';
+        }
+      }
+    }
+    return json({ tab, rows, total: t.total, me, state, podium: await podium(db, pid) });
   }
 };
 
@@ -193,11 +295,11 @@ export default {
     let body; try { body = await req.json(); } catch { return fail(400, 'bad_json'); }
     if (!body || typeof body !== 'object') return fail(400, 'bad_json');
     let h = null;
-    if (!['new', 'promo', 'admin'].includes(name)) { const c = cleanCode(body.code); if (c.length !== 16) return fail(404, 'no_code'); h = await hash(c); }
+    if (!['new', 'promo', 'admin', 'board'].includes(name)) { const c = cleanCode(body.code); if (c.length !== 16) return fail(404, 'no_code'); h = await hash(c); }
     const run = () => api[name](req, env.DB, body, h, env);
     try { return await run(); } catch (e) {
       if (!/no such table/i.test(String(e))) { console.error(e); return fail(500, 'server'); }
-      try { for (const q of SCHEMA) await env.DB.prepare(q.replace(/\s+/g, ' ')).run(); return await run(); } catch (e2) { console.error(e2); return fail(500, 'server'); }
+      try { await schema(env.DB); return await run(); } catch (e2) { console.error(e2); return fail(500, 'server'); }
     }
   }
 };

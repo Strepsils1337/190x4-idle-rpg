@@ -475,6 +475,13 @@ textarea{width:100%;min-height:80px;font:13px monospace;user-select:text;-webkit
 .tLoot{display:flex;flex-wrap:wrap;gap:6px 16px;margin:9px 0;font-size:16px;color:#ffe3a6}.tLoot span{display:flex;align-items:center;gap:6px}.tLoot .ico{font-size:24px}.tUp{display:grid;gap:3px;margin:8px 0}.tUp>div{display:flex;align-items:center;gap:12px;padding:6px 9px;border-radius:3px;background:#0d121b}.tUp>div>b{min-width:38px;color:#cda553}.tUp span{display:flex;flex-wrap:wrap;align-items:center;gap:3px 8px;font-size:13px;color:#d6cfc0}.tUp i{display:inline-flex;font-size:18px;font-style:normal;color:var(--rc)}.tUp .host{background:linear-gradient(90deg,#3a1d55,#0d121b);border:1px solid #7a4aa8}.tNext{width:100%;display:grid;gap:2px;border-top:1px solid #ffffff18;padding-top:10px}.towerBox .tRules{margin:6px 0 0}.twR{display:inline-flex;font-style:normal;color:var(--rc)}
 .quest .row{gap:10px}.quest .lead{flex:1;min-width:0}.quest .lead>div:last-child{flex:1;min-width:0}.quest .btn{flex:none;min-width:92px}.quest .qOk{flex:none;min-width:92px;text-align:center;color:#8fd08a;font-size:13px}.qBar{height:6px;margin-top:6px;border-radius:3px;background:#05070b;box-shadow:inset 0 0 0 1px #ffffff14;overflow:hidden}.qBar i{display:block;height:100%;background:linear-gradient(90deg,#8a5a1e,#e9be74)}.quest.done .qBar i{background:linear-gradient(90deg,#3c7a3a,#8fd08a)}
 .qPay{display:flex;align-items:center;gap:4px;font-size:13px;color:#ffe3a6}.qPay .ico{font-size:17px}.qCard{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin:9px 0}.qCard span{display:grid;place-items:center;height:38px;border:1px solid #ffffff1c;border-radius:4px;background:#0a0d15;color:#8d8471;font-size:13px}.qCard .ico{font-size:22px}.qCard .pz{border-color:#c79642}.qCard .on{background:linear-gradient(#6b4a18,#33210d);border-color:#e9be74;color:#ffe9aa}
+#hallBtn{position:absolute;right:3.6%;top:194px;z-index:2;gap:6px}#hallBtn.up{top:154px}#hallBtn svg{width:18px;height:18px;color:#e6b94f}
+#modal .hallBox{width:min(620px,94vw);height:min(88vh,820px);gap:11px;overflow:hidden;display:flex;flex-direction:column}.hallHead{display:flex;align-items:center;gap:14px;text-align:left;flex:none}.hallHead>svg{width:48px;height:48px;flex:none;color:#f0c264;filter:drop-shadow(0 2px 5px #000)}.hallHead h2{margin:0}.hallHead span{color:#cda553;font-size:13px}.hallT{display:grid;grid-template-columns:1fr 1fr;gap:7px;flex:none}.hallT .btn{min-height:42px}
+.hallL{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:6px;padding:8px 6px 2px 0;outline:0}.hallMsg{margin:auto;padding:20px;text-align:center;color:#c9c3b8;line-height:1.5}.hallR{--mc:#5a4a30;--av:46px;display:grid;grid-template-columns:34px auto minmax(0,1fr) auto;align-items:center;gap:10px;width:100%;flex:none;padding:6px 14px 6px 8px;font:inherit;color:inherit;text-align:left;cursor:pointer;border:1px solid #ffffff14;border-radius:4px;background:linear-gradient(90deg,#1a2130,#10151f)}.hallR:hover{filter:brightness(1.2)}.hallR .pl{font:600 17px var(--serif);text-align:center;color:#a99c83}.hallR .nm{min-width:0;display:grid;gap:1px}.hallR .nm b{font:600 16px var(--body);color:#f0e6d2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hallR .nm small{font-size:12px;color:#b3a78f;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hallR .vl{font:600 21px var(--serif);color:#ffe3a6}
+.hallR.p1{--mc:#f3c04e}.hallR.p2{--mc:#c9d6e6}.hallR.p3{--mc:#d08a52}.hallR.p1,.hallR.p2,.hallR.p3{--av:62px;padding-block:9px;border-color:var(--mc);background:linear-gradient(90deg,color-mix(in srgb,var(--mc) 26%,#141a26),#10151f 75%)}.hallR.p1 .pl,.hallR.p2 .pl,.hallR.p3 .pl{font-size:27px;color:var(--mc)}.hallR.p1 .vl,.hallR.p2 .vl,.hallR.p3 .vl{font-size:26px;color:var(--mc)}.hallR.me{outline:2px solid #6fd39a;outline-offset:-2px}.hallMe{flex:none;padding-top:9px;border-top:1px solid #88714866;display:grid;gap:7px}.hallMe p{margin:0;text-align:center;font-size:14px;color:#c9c3b8}
+.avTop{inset:-7%;width:114%;height:114%;position:absolute;overflow:visible;filter:drop-shadow(0 2px 3px #000c)}#meBtn .avTop{inset:3% 0 0;width:100%;height:100%}.hallC{margin-top:14px;display:grid;justify-items:center;gap:6px;--av:132px;text-align:center}.hallC h2{margin:10px 0 0;overflow-wrap:anywhere}.hallC .tt{color:#e9be74;font:italic 16px var(--serif)}.hallC .stats{width:100%;margin-top:8px;text-align:left}
+@media(max-width:560px){#modal .hallBox{padding:18px 12px}.hallR{grid-template-columns:28px auto minmax(0,1fr) auto;gap:8px;padding-right:10px}.hallR .nm b{font-size:15px}}
+@media(max-height:480px){#modal .hallBox{height:96vh;gap:6px;padding-block:12px}.hallHead{display:none}.hallT .btn,.hallBox>.btn,.hallMe .btn{min-height:32px;padding-block:4px}.hallMe{display:flex;align-items:center;justify-content:center;gap:12px;padding-top:6px}.hallMe .hallR{--av:32px;padding-block:2px}}
 #caveBtn{position:absolute;right:3.6%;top:74px;z-index:2;gap:6px}#caveBtn .ico{font-size:17px;color:#e6b94f}#caveBtn .dot{position:static;width:8px;height:8px}.pagehead>svg.ico{font-size:36px;color:#e6b94f}
 .cave{border-color:color-mix(in srgb,var(--rc) 35%,transparent)}.caveArt{position:relative;margin:-2px 0 9px;padding:26px 14px 11px;border:1px solid color-mix(in srgb,var(--rc) 45%,#1b1b1b);border-radius:4px;background:linear-gradient(90deg,#0a0d15e8,#0a0d1577 60%,#0a0d1520),var(--land) var(--cp)/200% 640%}.caveArt h3{text-shadow:0 2px 6px #000}.caveArt span{font-size:12px;color:#e3d9c4;text-shadow:0 1px 3px #000}.r0{--cp:0% 14%}.r1{--cp:100% 14%}.r3{--cp:100% 51%}.r5{--cp:100% 88%}.r2{--cp:0% 51%}.r4{--cp:0% 88%}
 .caveSel{display:grid;grid-template-columns:46px 42px 1fr 42px 46px;gap:5px;align-items:center;text-align:center}.caveSel .btn{padding-inline:0;min-height:38px}.caveInfo{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 14px;margin:9px 0}.caveInfo>.s{line-height:1.5}
@@ -617,6 +624,7 @@ textarea{width:100%;min-height:80px;font:13px monospace;user-select:text;-webkit
       <button class="chip" id="caveBtn"></button>
       <button class="chip" id="mapBtn"></button>
       <button class="chip" id="questBtn" hidden></button>
+      <button class="chip" id="hallBtn"></button>
       <button class="chip" id="skipBtn" hidden></button>
       <div class="life" id="player"><div><strong>Берсерк</strong><em id="heroLv" class="num" aria-label="Уровень"></em><span></span></div><i></i></div>
       <div class="life" id="foe" hidden><div><strong></strong><span></span></div><i></i></div>
@@ -817,6 +825,8 @@ function newId(){
   const t=[...r].map(x=>A[x%32]).join('');return 'BRS-'+t.slice(0,4)+'-'+t.slice(4);
 }
 const NICK0='Берсерк',NICK_MAX=16;
+let podium=0; /* место в первой тройке Зала славы */
+const CUP='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 2h12v2h4v3.5A5.5 5.5 0 0 1 17 13a6.200 6.200 0 0 1-3.700 2.600V18H16v1.500h2V22H6v-2.500h2V18h2.700v-2.400A6.200 6.200 0 0 1 7 13a5.500 5.500 0 0 1-5-5.500V4h4zm0 4H4v1.500A3.500 3.500 0 0 0 6.300 10.800 9 9 0 0 1 6 8.500zm12 0v2.500a9 9 0 0 1-.300 2.300A3.500 3.500 0 0 0 20 7.500V6z"/></svg>';
 const cleanNick=x=>String(x).replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2060-\u2069<>]/g,'').replace(/\s+/g,' ').trim().slice(0,NICK_MAX)||NICK0;
 const esc=x=>String(x).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 function fresh(){return{v:1,me:{nick:NICK0,id:newId(),icon:0,frame:0,title:'',seen:[],own:null,gifts:[]},t:Date.now(),gold:0,souls:0,stage:1,maxStage:1,prev:0,best:1,kill:0,skip:0,skipT:0,
@@ -2638,17 +2648,17 @@ function hud(){
   const a=areaOf(S.stage);
   setT('stName',CV?CV.c==='t'?'Башня испытаний':CAVES[CV.c].n:a.name);
   setT('stSub',CV?(CV.c==='t'?'Этаж ':'Уровень ')+CV.l:'Этап '+S.stage);
-  {const k=(CV?1:0)+':'+(caveOpen()?Object.keys(CAVES).some(c=>caveFree(c)>0)?2:1:0);if(hudCache.cave!==k){hudCache.cave=k;{const a=$('autoBtn');a.innerHTML=CV?'<span class="b">Авто</span>':'<span class="b"><span class="w">Авто-</span>босс</span>';a.setAttribute('aria-label',CV?'Автопрохождение пещеры':'Авто-босс');}const q=$('caveBtn');$('mapBtn').hidden=!!CV;q.innerHTML=CV?'Выйти':ico('t_caves')+'<span>Пещеры</span>'+(k[2]==='2'?'<i class="dot"></i>':'');q.setAttribute('aria-label',CV?'Выйти из пещеры':'Пещеры');}}
+  {const k=(CV?1:0)+':'+(caveOpen()?Object.keys(CAVES).some(c=>caveFree(c)>0)?2:1:0);if(hudCache.cave!==k){hudCache.cave=k;{const a=$('autoBtn');a.innerHTML=CV?'<span class="b">Авто</span>':'<span class="b"><span class="w">Авто-</span>босс</span>';a.setAttribute('aria-label',CV?'Автопрохождение пещеры':'Авто-босс');}const q=$('caveBtn');$('mapBtn').hidden=$('hallBtn').hidden=!!CV;q.innerHTML=CV?'Выйти':ico('t_caves')+'<span>Пещеры</span>'+(k[2]==='2'?'<i class="dot"></i>':'');q.setAttribute('aria-label',CV?'Выйти из пещеры':'Пещеры');}}
   if(hudCache.record!==S.maxStage){
     hudCache.record=S.maxStage;
     $('stSub').title='Рекорд за забег · '+S.maxStage;
   }
   setT('gold',fmt(S.gold));
   setT('souls',fmt(S.souls));setT('books',fmt(S.books));setT('gems',fmt(S.gems));
-  {const m=S.me,k=m.icon+':'+m.frame+':'+freshTitles().length;if(hudCache.me!==k){hudCache.me=k;$('meBtn').innerHTML=avatar(m.icon,m.frame)+(freshTitles().length?'<i class="dot"></i>':'');}}
+  {const m=S.me,k=m.icon+':'+m.frame+':'+podium+':'+freshTitles().length;if(hudCache.me!==k){hudCache.me=k;$('meBtn').innerHTML=avatar(m.icon,m.frame,podium)+(freshTitles().length?'<i class="dot"></i>':'');}}
   if(qOpen())qDay();
   if(towerOpen())taxTick();
-  {const k=!qOpen()||CV?0:qReady()?2:1;if(hudCache.quest!==k){hudCache.quest=k;const q=$('questBtn');q.hidden=!k;q.innerHTML=ico('t_quests')+'<span>Задания</span>'+(k===2?'<i class="dot"></i>':'');}}
+  {const k=!qOpen()||CV?0:qReady()?2:1;if(hudCache.quest!==k){hudCache.quest=k;const q=$('questBtn');q.hidden=!k;$('hallBtn').classList.toggle('up',!k);q.innerHTML=ico('t_quests')+'<span>Задания</span>'+(k===2?'<i class="dot"></i>':'');}}
   $('soulBtn').title='Души · бонус '+fmt(S.souls*5)+'%';
   let p,txt;
   if(E.boss&&E.state==='fight'){p=E.hp/E.maxHp;txt='Босс · '+Math.ceil(E.timeLeft)+' с';}
@@ -3499,6 +3509,11 @@ function minePic(id){
    Версия игры = версия первой записи. a - картинка местности у больших обновлений, ico - значок.
    i - пункты: [вид, значок, заголовок, текст]; вид: n - новое, u - улучшено, f - исправлено. *слово* выделяется золотом. */
 const NEWS=[
+{v:'15',d:'28.12.2026',n:'Зал славы',ico:'cup',a:3,l:'Говорят, в самом тёмном зале замка стоит камень, на котором имена проступают сами. Ни взятка, ни угроза не заставят его солгать. Он помнит только дела.',i:[
+ ['n','cup','Лучшие герои','Две летописи: *лучший этап* и *этаж башни испытаний*. Сотня первых видна всем, а своё место вы увидите, даже если оно пятисотое. Кнопка «Лидеры» на экране боя.'],
+ ['n','king','Рамка первой тройки','Кто держит первое, второе или третье место, носит *золотую, серебряную или бронзовую рамку с короной*. Уступите место, и рамка перейдёт к другому.'],
+ ['n','t_hero','Карточка героя','Нажмите на героя в списке, чтобы увидеть его титул, уровень, рекорды и крылья.'],
+ ['u','level','Кто участвует','Все герои с *включённым облаком*. Другим видны никнейм, облик и рекорды, а ID и секретный код не видит никто.']]},
 {v:'14.3',d:'28.12.2026',n:'Клинок наготове',ico:'spd',l:'У порога башни берсерк больше не переводит дух. Дверь ещё скрипит, а сила уже кипит в руках.',i:[
  ['u','spd','Навыки готовы с первой секунды','Каждый этаж башни испытаний и каждый бой в пещере начинаются *без отката*: прошлый бой и прошлый этаж больше не мешают.']]},
 {v:'14.2',d:'28.12.2026',n:'Точность и ярость',ico:'exec',l:'Попасть в щель доспеха может и мальчишка с рогаткой. Другое дело, что останется от доспеха после этого.',i:[
@@ -3618,7 +3633,7 @@ const NEWS=[
 const VER=NEWS[0].v,major=v=>v.split('.')[0];
 const CLOUD_I='<svg class="ico" viewBox="0 0 48 48" aria-hidden="true"><path fill="#bcd6ff" stroke="#1c3158" stroke-width="1.600" d="M14 38q-10 0-10-9 0-8 8-9 2-11 13-11 10 0 13 10 7 1 7 9.500T36 38z"/><path fill="#fff" opacity=".7" d="M14 22q2-9 10-9 5 0 7 4-9-2-17 5z"/></svg>';
 const TOWER_I='<svg class="ico" viewBox="0 0 48 48" aria-hidden="true"><path fill="#8d97ad" stroke="#1a1420" stroke-width="1.600" stroke-linejoin="round" d="M14 44l2-27h16l2 27zM11 6h5v4h5V6h6v4h5V6h5v9l-3 4H14l-3-4z"/><path fill="#5a6278" d="M27 19h5l1.500 23.500H28z"/><path fill="#ffc850" stroke="#1a1420" d="M21.500 29v-3.500q2.500-4 5 0V29zM20.500 44v-5q3.500-5 7 0v5z"/></svg>';
-const newsIco=n=>n==='tower'?TOWER_I:n==='horn'?HORN:n==='cloud'?CLOUD_I:n==='map'?MAP_I:n==='skip'?SKIP_I:n==='elixXp'?XP2_ICO:n==='chest3'?ico('chest2'):ico(n);
+const newsIco=n=>n==='cup'?CUP:n==='tower'?TOWER_I:n==='horn'?HORN:n==='cloud'?CLOUD_I:n==='map'?MAP_I:n==='skip'?SKIP_I:n==='elixXp'?XP2_ICO:n==='chest3'?ico('chest2'):ico(n);
 const newsTxt=t=>t.replace(/\*(.+?)\*/g,'<b>$1</b>');
 const NEWS_K={n:'Новое',u:'Улучшено',f:'Исправлено'};
 /* что вышло после последнего открытия окна; неизвестная версия считается прочитанной только до первой записи */
@@ -3650,6 +3665,61 @@ function newsOpen(i,at){
     +'<div class="nwNav"><button class="btn" id="nwOld" '+(i<NEWS.length-1?'':'disabled')+' aria-label="Предыдущее обновление">‹ Раньше</button><button class="btn pri" id="nwBack">К списку</button><button class="btn" id="nwNext" '+(i>0?'':'disabled')+' aria-label="Следующее обновление">Позже ›</button></div>';
   m.hidden=false;m.onclick=e=>{if(e.target===m)closeItem();};
   $('nwBack').onclick=()=>newsList(at);$('nwOld').onclick=()=>newsOpen(i+1,at);$('nwNext').onclick=()=>newsOpen(i-1,at);
+}
+
+/* ============ Зал славы ============
+   Список приходит с сервера, участвуют герои с включённым облаком. podium - наше место, если оно в первой тройке. */
+const topFrame=k=>{
+  const [a,b,c]=[['#fff3b8','#f0b52e','#7a4708'],['#ffffff','#b9c8da','#4a5a70'],['#ffd9b0','#cf8145','#5a2c0e']][k-1],g='url(#tf'+k+')',leaf=[];
+  for(const d of [-1,1])for(let i=0;i<7;i++){const t=(28+i*19)*Math.PI/180,x=50+d*Math.sin(t)*41.5,y=50+Math.cos(t)*41.5,q=d*(-28-i*19)+(d<0?-118:118);
+    leaf.push('<path d="M0 0C3-5 9-6 14 0C9 4 3 4 0 0Z" transform="translate('+x.toFixed(1)+' '+y.toFixed(1)+') rotate('+(q-90+(d<0?180:0)).toFixed(0)+') scale('+(.86+i*.03)+')"/>');}
+  const gem=['#e0303f','#3f8cff','#3fbf7a'][k-1],head=k===1?'<path d="M29 13L25-9L37 1L50-15L63 1L75-9L71 13Q50 6 29 13Z"/><circle cx="25" cy="-9" r="3"/><circle cx="50" cy="-15" r="3.6"/><circle cx="75" cy="-9" r="3"/>':k===2?'<path d="M33 12L30-4L41 3L50-9L59 3L70-4L67 12Q50 6 33 12Z"/><circle cx="50" cy="-9" r="3"/>':'<path d="M37 11L36 0L44 4L50-4L56 4L64 0L63 11Q50 6 37 11Z"/>';
+  return '<svg class="avTop" viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="tf'+k+'" x1="0" y1="0" x2=".35" y2="1"><stop stop-color="'+a+'"/><stop offset=".5" stop-color="'+b+'"/><stop offset="1" stop-color="'+c+'"/></linearGradient></defs>'
+    +'<circle cx="50" cy="50" r="36" fill="none" stroke="#1a0f06" stroke-width="9"/><circle cx="50" cy="50" r="36" fill="none" stroke="'+g+'" stroke-width="6.4"/><circle cx="50" cy="50" r="36" fill="none" stroke="'+c+'" stroke-width="1.2" stroke-dasharray="1.2 5.08"/><circle cx="50" cy="50" r="32.6" fill="none" stroke="'+a+'" stroke-width=".9"/>'
+    +'<g fill="'+g+'" stroke="#1a0f06" stroke-width="1.1" stroke-linejoin="round">'+leaf.join('')+'</g><g transform="translate(50 13) scale(.82) translate(-50 -8)"><g fill="'+g+'" stroke="#1a0f06" stroke-width="1.3" stroke-linejoin="round">'+head+'</g><circle cx="50" cy="'+(k===3?5:3)+'" r="'+(k===3?2.4:3.2)+'" fill="'+gem+'" stroke="#1a0f06"/></g>'
+    +'<path d="M35 86H65L61 102Q50 106 39 102Z" fill="'+g+'" stroke="#1a0f06" stroke-width="1.4"/><path d="'+(k===1?'M50 89V100':k===2?'M46.5 89V100M53.5 89V100':'M44 89V100M50 89V100M56 89V100')+'" stroke="'+(k===2?'#26303f':'#3a1c05')+'" stroke-width="3" fill="none"/></svg>';
+};
+const hallErr=()=>location.protocol==='https:'&&!/claude/.test(location.hostname)?'Зал славы сейчас недоступен. Попробуйте чуть позже.':'Зал славы работает на сайте игры.';
+let hallTab='stage',hallData=null;
+const hallTitle=x=>TITLE[x.t]?'«'+TITLE[x.t].n+'»':'Уровень '+num(x.l);
+const hallName=x=>esc(cleanNick(x.n||''));
+const hallRow=(x,i)=>'<button class="hallR'+(x.k<4?' p'+x.k:'')+(x.me?' me':'')+'" data-h="'+i+'"><span class="pl num">'+(x.k<1e4?x.k:num(x.k))+'</span>'+avatar(x.i,x.fr,x.k<4?x.k:0)+'<span class="nm"><b>'+hallName(x)+'</b><small>'+hallTitle(x)+'</small></span><b class="vl num">'+num(hallTab==='floor'?x.f:x.s)+'</b></button>';
+async function openHall(tab){
+  if(tab)hallTab=tab;const t=hallTab;hallData=null;hallShow('<p class="hallMsg">Читаю летопись…</p>');
+  if(cloud&&cloudUp&&!cloudBusy&&!cloudAsk)await cloudSync(); /* чтобы увидеть свой свежий рекорд */
+  let o=null;try{const q=await cloudCall('board',{tab:t,pid:cloud?S.me.id:''});if(q.st===200&&Array.isArray(q.o.rows))o=q.o;}catch(e){}
+  if($('modal').hidden||!$('modalBox').classList.contains('hallBox')||hallTab!==t)return; /* окно уже закрыли */
+  if(!o)return hallShow('<p class="hallMsg">'+hallErr()+'</p>');
+  if(cloud)podium=o.podium|0;hallData=o;hallList();
+}
+function hallList(at){
+  const o=hallData,f=hallTab==='floor';
+  hallShow(o.rows.length?o.rows.map(hallRow).join(''):'<p class="hallMsg">'+(f?'Ни один герой ещё не поднялся в башню.':'Здесь пока пусто.')+' Первое место свободно.</p>',at);
+}
+function hallShow(list,at){
+  const m=$('modal'),b=$('modalBox'),o=hallData;let me='';
+  if(o){
+    if(!cloud)me='<p>Участвуют герои с включённым облаком.</p>'+(cloudUp?'<button class="btn pri" id="hallOn">Включить облако и участвовать</button>':'');
+    else if(o.state==='check')me='<p>Ваш результат на проверке. Когда её закончат, вы вернётесь в список.</p>';
+    else if(o.state==='zero')me='<p>'+(hallTab==='floor'?'Пройдите первый этаж башни, и вы попадёте в список.':'Вы попадёте в список после следующего сохранения в облако.')+'</p>';
+    else if(o.me)me=o.me.k>o.rows.length||o.me.k>8?hallRow(o.me,'me'):'<p>Ваше место: <b class="num">'+num(o.me.k)+'</b> из '+num(o.total)+'</p>';
+    else me='<p>Вы попадёте в список после следующего сохранения в облако.</p>';
+  }
+  b.className='box hallBox';
+  b.innerHTML='<div class="hallHead">'+CUP+'<div><h2>Зал славы</h2><span class="num">'+(o?'Героев в летописи: '+num(o.total):'Лучшие герои погоста')+'</span></div></div>'
+    +'<div class="hallT" role="group" aria-label="Рейтинг">'+[['stage','Этап'],['floor','Башня']].map(([k,n])=>'<button class="btn'+(hallTab===k?' pri':'')+'" aria-pressed="'+(hallTab===k)+'" data-t="'+k+'">'+n+'</button>').join('')+'</div>'
+    +'<div class="hallL" tabindex="-1">'+list+'</div>'+(me?'<div class="hallMe">'+me+'</div>':'')+'<button class="btn" id="itClose">Закрыть</button>';
+  m.hidden=false;$('itClose').onclick=closeModal;m.onclick=e=>{if(e.target===m)closeModal();};
+  b.querySelectorAll('[data-t]').forEach(x=>x.onclick=()=>openHall(x.dataset.t));
+  if($('hallOn'))$('hallOn').onclick=()=>{closeModal();cloudOn();};
+  const L=b.querySelector('.hallL');if(at)L.scrollTop=at;
+  b.querySelectorAll('[data-h]').forEach(x=>x.onclick=()=>hallCard(x.dataset.h==='me'?o.me:o.rows[+x.dataset.h],L.scrollTop));
+}
+function hallCard(x,at){
+  const b=$('modalBox'),m=$('modal');b.className='box';
+  b.innerHTML='<div class="hallC">'+avatar(x.i,x.fr,x.k<4?x.k:0)+'<h2>'+hallName(x)+'</h2>'+(TITLE[x.t]?'<div class="tt">'+hallTitle(x)+'</div>':'')
+    +'<div class="stats num" style="grid-template-columns:1fr">'+[['Место: '+(hallTab==='floor'?'башня':'этап'),num(x.k)],['Лучший этап',num(x.s)],['Этаж башни',x.f?num(x.f):'—'],['Уровень',num(x.l)],['Перерождений',num(x.r)],['Крылья',RAR[x.w]?'<span style="color:'+RAR[x.w].c+'">'+RAR[x.w].n+'</span>':'—']].map(([a,v])=>'<div><span>'+a+'</span><b>'+v+'</b></div>').join('')+'</div></div><button class="btn pri" id="itClose">К списку</button>';
+  $('itClose').onclick=()=>hallList(at);m.onclick=e=>{if(e.target===m)closeModal();};
 }
 
 /* ============ задания дня ============
@@ -3833,7 +3903,7 @@ async function cloudSync(now){
   try{
     const mine=cloudRead()||cloud,{st:c,o}=await cloudCall('save',{code:mine.code,rev:mine.rev,save:JSON.stringify(S)});
     if(!cloud||cloud.code!==mine.code)return false; /* пока ждали ответа, облако отключили */
-    if(c===200){cloudBad=false;cloudWrite({...cloud,rev:o.rev,at:o.at});if(now)toast('Сохранено в облаке','#8fc4ff');return true;}
+    if(c===200){cloudBad=false;podium=o.podium|0;cloudWrite({...cloud,rev:o.rev,at:o.at});if(now)toast('Сохранено в облаке','#8fc4ff');return true;}
     if(c===404)cloudLost();else if(c===409&&o.error==='newer')cloudAsk=o;else if(c===409){cloudWrite(null);toast('Облако отключено: там другой герой','#c4414a');}
     else{cloudBad=true;if(now)toast('Облако не ответило, попробую позже','#c4414a');}
   }catch(e){cloudBad=true;if(now)toast('Нет связи с облаком, попробую позже','#c4414a');}
@@ -3866,7 +3936,7 @@ function cloudChoose(){
 async function cloudOn(){
   if(cloud||cloudBusy)return;cloudBusy=true;renderPanel(true);save();
   try{const {st:c,o}=await cloudCall('new',{save:JSON.stringify(S)});
-    if(c===200){const other=o.pid!==S.me.id;if(other){S.me.id=o.pid;save();}cloudWrite({code:o.code,rev:o.rev,at:o.at,pid:o.pid});cloudBad=false;cloudNext=Date.now()+CLOUD_EVERY;cloudShow(true);if(other)toast('Прежний ID в облаке уже занят. Новый: '+o.pid);}
+    if(c===200){const other=o.pid!==S.me.id;if(other){S.me.id=o.pid;save();}cloudWrite({code:o.code,rev:o.rev,at:o.at,pid:o.pid});cloudBad=false;podium=o.podium|0;cloudNext=Date.now()+CLOUD_EVERY;cloudShow(true);if(other)toast('Прежний ID в облаке уже занят. Новый: '+o.pid);}
     else toast(c===429?'Слишком много попыток, подождите час':'Облако не ответило, попробуйте позже','#c4414a');
   }catch(e){toast('Нет связи с облаком','#c4414a');}
   cloudBusy=false;renderPanel(true);
@@ -3918,8 +3988,8 @@ function cloudCard(){
   if(cloudUp===null)return h+'<p>Проверяю связь…</p></div>';
   if(!cloudUp&&!cloud)return h+'<p>'+(location.protocol==='https:'&&!/claude/.test(location.hostname)?'Облако сейчас недоступно. Прогресс хранится в этом браузере.':'Облачное сохранение работает на сайте игры.')+'</p></div>';
   if(cloud){const m=Math.floor((Date.now()-cloud.at)/60000);
-    return h+'<p>'+(!cloudUp||cloudBad?'<span class="warn">Нет связи с облаком.</span> Прогресс пока хранится в браузере, попробую ещё раз сам. ':'Прогресс сохраняется в облако каждые две минуты. ')+'Последний раз: '+(m<1?'только что':m<60?m+' мин назад':cloudWhen(cloud.at))+'.</p><div class="cloudB"><button class="btn pri" data-a="cloudsync">Сохранить сейчас</button><button class="btn" data-a="cloudcode">Показать код</button><button class="btn'+(confirmKey==='cloudoff'?' red':'')+'" data-a="cloudoff">'+(confirmKey==='cloudoff'?'Точно отключить?':'Отключить здесь')+'</button></div></div>';}
-  return h+'<p>Герой будет храниться на сервере, и вы откроете его с любого устройства по секретному коду. Почта и пароль не нужны.</p><button class="btn pri" data-a="cloudon" '+(cloudBusy?'disabled':'')+'>'+(cloudBusy?'Включаю…':'Включить облако')+'</button><div class="cloudIn"><input id="cloudIn" type="text" maxlength="24" placeholder="Есть код? XXXX-XXXX-XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Секретный код"><button class="btn" data-a="cloudin">Войти</button></div></div>';
+    return h+'<p>'+(!cloudUp||cloudBad?'<span class="warn">Нет связи с облаком.</span> Прогресс пока хранится в браузере, попробую ещё раз сам. ':'Прогресс сохраняется в облако каждые две минуты, а герой участвует в Зале славы. ')+'Последний раз: '+(m<1?'только что':m<60?m+' мин назад':cloudWhen(cloud.at))+'.</p><div class="cloudB"><button class="btn pri" data-a="cloudsync">Сохранить сейчас</button><button class="btn" data-a="cloudcode">Показать код</button><button class="btn'+(confirmKey==='cloudoff'?' red':'')+'" data-a="cloudoff">'+(confirmKey==='cloudoff'?'Точно отключить?':'Отключить здесь')+'</button></div></div>';}
+  return h+'<p>Герой будет храниться на сервере, и вы откроете его с любого устройства по секретному коду. Почта и пароль не нужны. Герой появится в Зале славы: другим видны никнейм, облик и рекорды.</p><button class="btn pri" data-a="cloudon" '+(cloudBusy?'disabled':'')+'>'+(cloudBusy?'Включаю…':'Включить облако')+'</button><div class="cloudIn"><input id="cloudIn" type="text" maxlength="24" placeholder="Есть код? XXXX-XXXX-XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Секретный код"><button class="btn" data-a="cloudin">Войти</button></div></div>';
 }
 
 let soulTab='reb';
@@ -3998,7 +4068,7 @@ function paneChar(){
   h+='<div class="card"><button class="btn '+(confirmKey==='ptReset'?'red':'')+'" data-a="ptReset" '+(spent>0?'':'disabled')+'>'+(confirmKey==='ptReset'?'Нажмите ещё раз, очки вернутся':'Сбросить очки характеристик ('+spent+')')+'</button><p>Сброс бесплатный и возвращает все потраченные очки.</p></div>';
   return h;
 }
-const avatar=(i,f)=>'<span class="ava"><i class="avIco" style="background-position:'+(i%6)*20+'% '+Math.floor(i/6)*100/3+'%"></i><i class="avFr" style="background-position:'+(f%4)*100/3+'% '+Math.floor(f/4)*50+'%"></i></span>';
+const avatar=(i,f,top)=>'<span class="ava"><i class="avIco" style="background-position:'+(i%6)*20+'% '+Math.floor(i/6)*100/3+'%"></i>'+(top?topFrame(top):'<i class="avFr" style="background-position:'+(f%4)*100/3+'% '+Math.floor(f/4)*50+'%"></i>')+'</span>';
 const freshTitles=()=>TITLES.filter(t=>hasTitle(t)&&!S.me.seen.includes(t.id));
 let toldTitles=null,toldBest=0;
 /* раз в секунду: сообщаем о новых титулах */
@@ -4014,7 +4084,7 @@ function checkTitles(){
 }
 function paneMe(){
   const m=S.me,t=myTitle(),got=TITLES.filter(hasTitle).length,nw=freshTitles().length;
-  return '<div class="meTop"><button class="meAva" data-a="avatar" aria-label="Сменить рамку и иконку">'+avatar(m.icon,m.frame)+'<span class="btn">Изменить</span></button>'
+  return '<div class="meTop"><button class="meAva" data-a="avatar" aria-label="Сменить рамку и иконку">'+avatar(m.icon,m.frame,podium)+'<span class="btn">Изменить</span></button>'
     +'<div class="meMain"><label for="nickIn">Никнейм</label><input id="nickIn" maxlength="'+NICK_MAX+'" value="'+esc(m.nick)+'" autocomplete="off" spellcheck="false" enterkeyhint="done">'
     +'<div class="meId"><span>ID</span><b class="num">'+m.id+'</b><button class="btn" data-a="copyid">Копировать</button></div>'
     +'<button class="btn pri meTitle" data-a="titles">'+(t?'«'+t.n+'»':'Выбрать титул')+'<small>'+(t?'Сменить титул':'Открыто '+got+' из '+TITLES.length)+'</small>'+(nw?'<i class="pts num">'+nw+'</i>':'')+'</button>'
@@ -4112,6 +4182,7 @@ $('speedBtn').addEventListener('click',()=>{const c=S.set.speed||1;S.set.speed=c
 $('mapBtn').innerHTML=MAP_I+'<span>Этапы</span>';$('mapBtn').addEventListener('click',()=>{mapOpen=-1;showMap();});
 $('skipBtn').addEventListener('click',()=>{const o=skipStages();hud();if(o)showSkip(o);});
 $('questBtn').addEventListener('click',()=>setTab('quests'));
+$('hallBtn').innerHTML=CUP+'<span>Лидеры</span>';$('hallBtn').addEventListener('click',()=>openHall());
 $('caveBtn').addEventListener('click',()=>{if(CV)leaveCave();else setTab('caves');});
 $('bossBtn').addEventListener('click',()=>{bossCalled=true;hud();});
 $('panel').addEventListener('keydown',e=>{if(e.target.id==='nickIn'){e.stopPropagation();if(e.key==='Enter'||e.key==='Escape')e.target.blur();}});
@@ -4253,7 +4324,7 @@ setTab(null);
 }
 cloudStart().then(()=>{if(tab==='souls')renderPanel(true);});
 requestAnimationFrame(t=>{last=t;lastDraw=t;requestAnimationFrame(frame);});
-window.__game={RP,towerRush,towerEasy,RULES,floorRules,floorHP,floorHit,floorPow,floorLoot,enterTower,taxTick,dayNum,weekNum,useSet,okSet,NEWS,newsIco,VER,xpAll,gainXp,RELS,relUp,relCost,relM,dustRanks,junkR,junkOf,dustOf,receive,dustNow,QUESTS,qClaim,qAdd,qDay,TITLES,albPut,albSum,albLv,albCan,albAll,albPage,ALB_NEED,TYPES,goStage,showMap,skipTo,skipStages,skipFind,investGold,cloudSync,get cloud(){return cloud;},starSum,starDrop,upStar,canStar,STAR_COST,SETS,setRank,setVal,rebirthSk,SKR_COST,skV,CAVES,caveLoot,caveTop,caveStage,caveHP,caveATK,cavePass,enterCave,sweepCave,buyKey,upSock,sockCost,STONES,get CV(){return CV;},get S(){return S;},openArk,runArk,rollArk,startSpin,WHEEL,ARK_P,ARK_SELL,get spinning(){return !!spin;},step,calc:()=>st,recalc,buyUp,openSk,upSk,resetSk,skRefund,wearSk,bookCost,openCost,cast,SK,skDesc,get act(){return act;},get B(){return B;},TITLES,hasTitle,avOpen,avBuy,AV_REQ,myTitle,enhance,enhanceWings,costWing,openChest,buyElixir,buyMeta,costUp,costEnh,rebirth,soulGain,offline,fmt,G,eHP,eATK,get H(){return H;},get E(){return E;},receive,forge,FC:FORGE_COST,bagAdd,bagCount,dropRank,chestRank,itemName,itemStats,sellPrice,cd,gainXp,freePts,xpNeed};
+window.__game={openHall,get podium(){return podium;},set podium(v){podium=v;},avatar,RP,towerRush,towerEasy,RULES,floorRules,floorHP,floorHit,floorPow,floorLoot,enterTower,taxTick,dayNum,weekNum,useSet,okSet,NEWS,newsIco,VER,xpAll,gainXp,RELS,relUp,relCost,relM,dustRanks,junkR,junkOf,dustOf,receive,dustNow,QUESTS,qClaim,qAdd,qDay,TITLES,albPut,albSum,albLv,albCan,albAll,albPage,ALB_NEED,TYPES,goStage,showMap,skipTo,skipStages,skipFind,investGold,cloudSync,get cloud(){return cloud;},starSum,starDrop,upStar,canStar,STAR_COST,SETS,setRank,setVal,rebirthSk,SKR_COST,skV,CAVES,caveLoot,caveTop,caveStage,caveHP,caveATK,cavePass,enterCave,sweepCave,buyKey,upSock,sockCost,STONES,get CV(){return CV;},get S(){return S;},openArk,runArk,rollArk,startSpin,WHEEL,ARK_P,ARK_SELL,get spinning(){return !!spin;},step,calc:()=>st,recalc,buyUp,openSk,upSk,resetSk,skRefund,wearSk,bookCost,openCost,cast,SK,skDesc,get act(){return act;},get B(){return B;},TITLES,hasTitle,avOpen,avBuy,AV_REQ,myTitle,enhance,enhanceWings,costWing,openChest,buyElixir,buyMeta,costUp,costEnh,rebirth,soulGain,offline,fmt,G,eHP,eATK,get H(){return H;},get E(){return E;},receive,forge,FC:FORGE_COST,bagAdd,bagCount,dropRank,chestRank,itemName,itemStats,sellPrice,cd,gainXp,freePts,xpNeed};
 </script>
 
 </body></html>
